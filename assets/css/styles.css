@@ -284,6 +284,8 @@ section[id], footer[id] { scroll-margin-top: 96px; }
 }
 .nav[data-mode="day"] .btn-signin { background: var(--navy); color: #fff; }
 .btn-signin:hover { transform: translateY(-1px); }
+.btn-signin.is-signed-in { position: relative; }
+.btn-signin.is-signed-in::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--paper); }
 .nav__burger { display: none; width: 42px; height: 42px; border-radius: 12px; border: 0; background: rgba(127, 140, 170, 0.16); align-items: center; justify-content: center; }
 
 /* scroll progress: the route line under the pass */

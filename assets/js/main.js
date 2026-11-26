@@ -1483,7 +1483,7 @@
     },
     terms: {
       eyebrow: 'Legal', title: 'Terms of use',
-      body: '<p>ROAM is a demonstration. It doesn’t sell tickets, take payments or create accounts, and no terms of use have been published for it.</p><p>Flights, schedules, fares and statuses shown here are sample data. They aren’t offers you can buy.</p><p>The hero video and photographs are used under their licences, credited in the footer.</p>',
+      body: '<p>ROAM is a demonstration. It doesn’t sell tickets or take payments, and no terms of use have been published for it.</p><p>Accounts are demo accounts saved only in your browser. There is no ROAM server holding them, so they can’t be recovered if you clear this browser’s data.</p><p>Flights, schedules, fares and statuses shown here are sample data. They aren’t offers you can buy.</p><p>The hero video and photographs are used under their licences, credited in the footer.</p>',
       actions: CLOSE_ONLY
     },
     privacy: {
@@ -1491,15 +1491,21 @@
       body: '<p>What this demo does with information, based on how the page is built:</p><ul>' +
         '<li>Searches, dates and traveller numbers stay in your browser. They aren’t sent anywhere.</li>' +
         '<li>Your currency choice is saved in this browser’s local storage so it’s remembered next time.</li>' +
-        '<li>The email sign-up isn’t connected. Addresses you type aren’t sent or stored.</li>' +
+        '<li>The newsletter sign-up isn’t connected. Addresses you type there aren’t sent or stored.</li>' +
+        '<li>If you create a demo account, your name, email and a salted hash of your password (never the password itself) are saved in this browser’s local storage. Nothing is sent to a server. You can remove the account from the sign-in page under “Forgot password?”, or by clearing this site’s data.</li>' +
         '<li>Fonts load from Google Fonts, so your browser contacts Google’s servers when the page opens.</li></ul>' +
         '<p>No privacy policy for a live service has been published yet.</p>',
       actions: CLOSE_ONLY
     },
-    'sign-in': {
-      eyebrow: 'My trips', title: 'Sign in isn’t available yet',
-      body: '<p>Accounts aren’t available in this demo, so there’s nothing to sign in to yet.</p><p>The My trips section shows a preview of what signed-in travellers will get.</p>',
-      actions: [{ label: 'Preview My trips', href: '#trips', primary: true }]
+    account: {
+      eyebrow: 'Your account', title: 'Signed in with a demo account',
+      body: function () {
+        var a = signedIn();
+        if (!a) return '<p>You’re not signed in.</p>';
+        return '<p>You’re signed in as <b>' + escHTML((a.first + ' ' + (a.last || '')).trim()) + '</b> (' + escHTML(a.email) + ').</p>' +
+          '<p>This demo account is saved only in this browser. Bookings, trip alerts and saved travellers aren’t available yet.</p>';
+      },
+      actions: [{ label: 'Search flights', href: '#search', primary: true }, { label: 'Sign out', action: 'signout' }]
     },
     'my-trips': {
       eyebrow: 'My trips', title: 'My trips is a preview',
@@ -1525,6 +1531,7 @@
     $('#sheetTitle').textContent = c.title;
     $('#sheetBody').innerHTML = typeof c.body === 'function' ? c.body() : c.body;
     $('#sheetActions').innerHTML = c.actions.map(function (a) {
+      if (a.action) return '<button type="button" class="btn btn--paper btn--sm" data-sheet-action="' + a.action + '">' + a.label + '</button>';
       return '<a class="btn ' + (a.primary ? 'btn--primary' : 'btn--paper') + ' btn--sm" href="' + a.href + '" data-sheet-go>' + a.label + '</a>';
     }).join('') + '<button type="button" class="btn btn--paper btn--sm" data-sheet-close>Close</button>';
     if (typeof sheet.showModal === 'function') { if (!sheet.open) sheet.showModal(); }
@@ -1540,7 +1547,8 @@
   }
   sheet.addEventListener('close', clearSheetHash);
   sheet.addEventListener('click', function (e) {
-    if (e.target === sheet || e.target.closest('[data-sheet-close]') || e.target.closest('#sheetClose')) closeSheet();
+    if (e.target.closest('[data-sheet-action="signout"]')) { signOut(); closeSheet(); toast('Signed out of the demo account', 'i-check'); }
+    else if (e.target === sheet || e.target.closest('[data-sheet-close]') || e.target.closest('#sheetClose')) closeSheet();
     else if (e.target.closest('[data-sheet-go]')) closeSheet();
   });
   document.addEventListener('click', function (e) {
@@ -1551,7 +1559,40 @@
     e.preventDefault();
     if (openSheet(key)) history.replaceState(null, '', '#' + key);
   });
-  function sheetFromHash() { var k = location.hash.slice(1); if (SHEETS[k]) openSheet(k); }
+  function sheetFromHash() {
+    var k = location.hash.slice(1);
+    if (k === 'sign-in') { location.replace('login.html'); return; }
+    if (SHEETS[k]) openSheet(k);
+  }
+
+  /* demo accounts (made on login.html / signup.html) live only in this browser */
+  function escHTML(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function readStore(kind, key) { try { return JSON.parse(window[kind].getItem(key)); } catch (e) { return null; } }
+  function signedIn() {
+    var s = readStore('sessionStorage', 'roam-session') || readStore('localStorage', 'roam-session');
+    var accs = readStore('localStorage', 'roam-demo-accounts') || {};
+    return s && s.email && accs[s.email] ? s : null;
+  }
+  function signOut() {
+    try { sessionStorage.removeItem('roam-session'); } catch (e) { /* storage blocked */ }
+    try { localStorage.removeItem('roam-session'); } catch (e) { /* storage blocked */ }
+    syncAccount();
+  }
+  function syncAccount() {
+    var a = signedIn();
+    var nav = $('#navSignin'), m = $('#menuSignin');
+    var first = a ? String(a.first || 'Account') : '';
+    if (first.length > 12) first = first.slice(0, 11) + '…';
+    nav.setAttribute('href', a ? '#account' : 'login.html');
+    $('span', nav).textContent = a ? first : 'Sign in';
+    nav.setAttribute('aria-label', a ? 'Signed in as ' + a.first + '. Account options' : 'Sign in');
+    nav.classList.toggle('is-signed-in', !!a);
+    m.setAttribute('href', a ? '#account' : 'login.html');
+    m.textContent = a ? 'Signed in as ' + first : 'Sign in or create an account';
+  }
+  syncAccount();
+  window.addEventListener('pageshow', syncAccount);
+  window.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('roam-') === 0) syncAccount(); });
   window.addEventListener('hashchange', sheetFromHash);
 
   /* ==================================================================

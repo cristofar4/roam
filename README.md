@@ -31,6 +31,31 @@ Then visit http://localhost:8000.
 | **My trips** | A phone mock-up with a live trip card, check-in progress and a gate-change alert. |
 | **Send-off** | A newsletter sign-up with validation and a closing headline. |
 
+### Sign in and create account
+
+`login.html` and `signup.html` share one layout: the same take-off footage in a rounded
+card on the left, the form on the right, a slim header and footer.
+
+- **Member pass:** a boarding pass on the video card fills in as you type. Your name
+  flips onto split-flap tiles, the seat is picked from your name and the barcode is
+  drawn from your email. When you sign in or create the account it straightens and
+  gets a green "Cleared" stamp.
+- **Continuous footage:** moving between the two pages keeps the video at the same
+  moment and slides only the form (cross-document view transitions, where supported).
+- **Continue with Google:** a colour ring turns around the button on hover and the G
+  hops on press. It then says plainly that Google sign-in isn't connected yet.
+- **Submit button:** a light sweep on hover; while working, a dashed runway rolls under
+  the label and a small plane takes off along it, then the button turns green.
+- **Password:** a GATE to CRUISE meter where the plane climbs as the password gets
+  stronger, a live checklist, a check against common passwords and your own name or
+  email, show/hide with a blink, and a Caps Lock warning.
+- **Email:** format checks and a "Did you mean …@gmail.com?" suggestion for typos.
+- **Sign in:** clear messages for an unknown email or a wrong password, a 30-second
+  pause after 5 wrong tries, and Remember me (stay signed in on this browser rather
+  than only until the tab closes).
+- **Home page:** once signed in, the navbar button shows your first name and opens a
+  small account sheet with Sign out.
+
 The currency switcher (NGN, USD, GBP, EUR) converts every price on the page using
 indicative rates in `assets/js/data.js`. All fares are illustrative samples.
 
@@ -42,6 +67,9 @@ assets/css/styles.css  design tokens, components, responsive rules
 assets/js/data.js      airports, destinations, sample fares, rates
 assets/js/splitflap.js split-flap display component
 assets/js/main.js      all interactions
+login.html, signup.html sign in and create account
+assets/css/auth.css    styles for the two account pages
+assets/js/auth.js      demo accounts, validation and animations for them
 assets/img/            photography (WebP)
 assets/video/          hero video loops (WebM + MP4) and poster frames
 ```
@@ -55,8 +83,8 @@ assets/video/          hero video loops (WebM + MP4) and poster frames
 - The hero video comes in two sizes (1600px and 720p) in WebM (VP9) with MP4 (H.264)
   as the fallback, picked by screen size and browser support. It pauses itself
   when scrolled out of view.
-- Search, fare selection and sign-up are front-end only. Nothing is sent anywhere,
-  and the fare picker ends before checkout.
+- Search, fare selection, accounts and the newsletter are front-end only. Nothing is
+  sent anywhere, and the fare picker ends before checkout.
 
 ## Sample data and demo features
 
@@ -68,9 +96,17 @@ Everything below is clearly labelled on the page:
   availability or airline policies.
 - **Departures board:** times and statuses are simulated ("Demo flight status").
 - **Hero flight card:** altitude and speed are illustrative.
-- **Not built yet:** sign-in, My trips (gate alerts, offline boarding passes,
-  saved travellers, sharing), booking management, price alerts and the newsletter.
-  Their buttons open a sheet that says so.
+- **Accounts are demo accounts.** There is no ROAM server, so an account is saved
+  only in the browser where it was made (`localStorage`). The password itself is never
+  stored: only a salted PBKDF2-SHA-256 hash (120,000 rounds). Accounts can't be
+  recovered on another device or after clearing site data, and "Forgot password?"
+  explains this and offers to remove the account instead. Hashing needs the https
+  version of the site (or localhost). Real accounts need a backend; Google sign-in
+  also needs a Google OAuth client set up for the site's domain.
+- **Not built yet:** My trips (gate alerts, offline boarding passes, saved
+  travellers, sharing), booking management, price alerts and the newsletter. Their
+  buttons open a sheet that says so, and the account pages list those features as
+  "Planned for ROAM accounts".
 - **Help, support and policy links** open sheets describing what the demo actually
   does. No terms of use or privacy policy for a live service have been published.
 

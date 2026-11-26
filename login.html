@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in · ROAM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Sign in to your ROAM account.">
+<meta name="theme-color" content="#f8f6f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230D1B3E'/%3E%3Cpath fill='%23FF6B35' d='M26 16c0-.9-.8-1.6-1.7-1.6H18l-5-8h-2l2.5 8H8.4L6.6 12H5l1.1 4L5 20h1.6l1.8-2.4h5.1l-2.5 8h2l5-8h6.3c.9 0 1.7-.7 1.7-1.6z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@1&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/auth.css">
+</head>
+<body class="auth" data-auth="signin">
+
+<!-- Icon sprite (shared with index.html) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 12c0-.8-.7-1.4-1.5-1.4H14L9.6 3.5H7.8l2.2 7.1H5.6L4 8.5H2.5l1 3.5-1 3.5H4l1.6-2.1h4.4l-2.2 7.1h1.8L14 13.4h5.5c.8 0 1.5-.6 1.5-1.4z"/></symbol>
+    <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-takeoff" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M4.5 13.5l2.6 2.1 13.1-4.2a1.7 1.7 0 0 0-1-3.2l-4 1.2-5.6-4.4-2.1.6 3.3 5-3.4 1-2-1.6-1.6.5z"/></symbol>
+    <symbol id="i-landing" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M5.4 5.3l.3 3.3 12.9 4.7a1.7 1.7 0 0 0 1.2-3.2l-3.9-1.5-1.8-6.9-2-.7.6 6-3.3-1.2-.6-2.5-1.6-.6z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+    <symbol id="i-seat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v9.5a2 2 0 0 0 2 2h7l2.5 5.5M7 3.5h1.5l1.5 8.5h6M9.5 15l-2 5.5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.6-1.8M2 9.5a14.5 14.5 0 0 1 4.6-2.8M22 9.5A14.5 14.5 0 0 0 11 5.6"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2.5 20c.9-3.3 3.3-5 6.5-5s5.6 1.7 6.5 5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 15.4c1.6.7 2.8 2.3 3.4 4.6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M9 11v5M15 11v5"/></symbol>
+    <symbol id="i-swapdate" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15M5 19l7-7"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 8h16M4 16h10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle class="eye-pupil" cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3.2 4.1M6.2 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#authForm">Skip to the form</a>
+
+<header class="auth-top">
+  <div class="wrap auth-top__in">
+    <a class="brand brand--auth" href="index.html" id="brand" aria-label="ROAM home">
+      <span class="brand__word">ROAM</span>
+      <svg class="brand__flight" viewBox="0 0 64 34" aria-hidden="true">
+        <defs>
+          <mask id="brandTrailMask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="34">
+            <path class="brand__trail-reveal" d="M2 29 C 18 33, 36 27, 54 9" pathLength="1"/>
+          </mask>
+        </defs>
+        <path class="brand__trail" d="M2 29 C 18 33, 36 27, 54 9" mask="url(#brandTrailMask)"/>
+        <g class="brand__jet">
+          <use href="#i-plane" x="-8" y="-8" width="16" height="16"/>
+          <animateMotion id="brandFly" dur="1.5s" begin="0.35s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.2 1" path="M2 29 C 18 33, 36 27, 54 9"/>
+        </g>
+      </svg>
+    </a>
+    <a class="auth-switch" href="signup.html">Create account</a>
+  </div>
+</header>
+
+<main class="wrap auth-main">
+  <a class="auth-back" href="index.html"><svg class="ico ico--sm" aria-hidden="true"><use href="#i-arrow-l"/></svg>Back to flights</a>
+
+  <div class="auth-grid">
+    <!-- Visual: the same take-off footage as the home page hero -->
+    <section class="auth-visual" aria-label="ROAM">
+      <video class="auth-video" id="authVideo" muted loop playsinline autoplay preload="none" disablepictureinpicture
+        poster="assets/video/hero-still.webp" data-src-wide="assets/video/hero-1600" data-src-mid="assets/video/hero-720" aria-hidden="true"></video>
+      <span class="auth-visual__shade" aria-hidden="true"></span>
+      <button class="auth-visual__pause" id="videoToggle" type="button" aria-pressed="false" aria-label="Pause the background video"><svg class="ico ico--sm"><use href="#i-pause"/></svg></button>
+
+      <!-- Live member pass: fills in as you type -->
+      <div class="member-pass" id="memberPass" aria-hidden="true">
+        <div class="member-pass__head"><span>ROAM · Member pass</span><svg><use href="#i-plane"/></svg></div>
+        <span class="member-pass__label" id="passLabel">Welcome back</span>
+        <div class="flaps flaps--pass" id="passName"></div>
+        <div class="member-pass__route"><b>LOS</b><i></i><b>ANYWHERE</b></div>
+        <dl class="member-pass__meta">
+          <div><dt>Seat</dt><dd id="passSeat">14A</dd></div>
+          <div><dt>Class</dt><dd>Member</dd></div>
+          <div><dt>Since</dt><dd id="passSince">2026</dd></div>
+        </dl>
+        <span class="member-pass__bar" id="passBar"></span>
+        <span class="member-pass__stamp" id="passStamp">Cleared</span>
+      </div>
+
+      <div class="auth-visual__copy">
+        <h2 class="auth-visual__title">Your next chapter<br>starts here.</h2>
+        <p class="auth-visual__sub">A little less planning. A lot more possibility.</p>
+        <div class="auth-perks">
+          <span class="auth-perks__label">Planned for ROAM accounts</span>
+          <ul>
+            <li><svg aria-hidden="true"><use href="#i-cal"/></svg>Manage bookings</li>
+            <li><svg aria-hidden="true"><use href="#i-user"/></svg>Saved travellers</li>
+            <li><svg aria-hidden="true"><use href="#i-bell"/></svg>Trip updates</li>
+          </ul>
+        </div>
+      </div>
+      <svg class="auth-swoosh" viewBox="0 0 220 120" aria-hidden="true">
+        <defs><mask id="swooshMask" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="120"><path class="auth-swoosh__reveal" d="M4 116 C 70 106, 140 80, 206 16" pathLength="1"/></mask></defs>
+        <path class="auth-swoosh__trail" d="M4 116 C 70 106, 140 80, 206 16" mask="url(#swooshMask)"/>
+        <g class="auth-swoosh__jet"><use href="#i-plane" x="-12" y="-12" width="24" height="24"/>
+          <animateMotion id="swooshFly" dur="2.4s" begin="0.4s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1" path="M4 116 C 70 106, 140 80, 206 16"/></g>
+      </svg>
+    </section>
+
+    <!-- Form -->
+    <section class="auth-panel" id="authPanel" aria-labelledby="authTitle">
+      <div class="auth-flow" id="authFlow">
+        <p class="auth-eyebrow"><svg aria-hidden="true"><use href="#i-plane"/></svg><span data-scramble>Your ROAM account</span></p>
+        <h1 class="auth-title" id="authTitle">Welcome back.</h1>
+        <p class="auth-sub">Sign in to pick up where you left off.</p>
+
+        <button class="btn-google" type="button" id="googleBtn" aria-describedby="googleNote">
+          <span class="btn-google__in"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Continue with Google</span></span>
+        </button>
+        <p class="auth-panel-note auth-panel-note--google" id="googleNote" role="status" hidden><svg aria-hidden="true"><use href="#i-alert"/></svg><span><b>Google sign-in isn’t connected yet.</b> It needs a Google sign-in client set up for this site. Use your email for now.</span></p>
+
+        <div class="auth-or"><span>or sign in with email</span></div>
+
+        <form class="auth-form" id="authForm" novalidate>
+          <div class="auth-field">
+            <label for="email">Email address</label>
+            <div class="auth-input auth-input--icon">
+              <svg class="auth-input__ico" aria-hidden="true"><use href="#i-mail"/></svg>
+              <input id="email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required aria-describedby="emailErr emailHint">
+            </div>
+            <p class="auth-hint" id="emailHint" hidden></p>
+            <p class="auth-err" id="emailErr" aria-live="polite"></p>
+          </div>
+          <div class="auth-field">
+            <label for="password">Password</label>
+            <div class="auth-input auth-input--pw">
+              <input id="password" name="current-password" type="password" autocomplete="current-password" placeholder="Your password" required aria-describedby="capsNote pwErr">
+              <button type="button" class="pw-toggle" aria-pressed="false" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button>
+            </div>
+            <p class="auth-caps" id="capsNote" hidden><svg aria-hidden="true"><use href="#i-alert"/></svg>Caps Lock is on</p>
+            <p class="auth-err" id="pwErr" aria-live="polite"></p>
+          </div>
+          <div class="auth-between">
+            <label class="check"><input type="checkbox" id="remember"><span class="check__box"><svg><use href="#i-check"/></svg></span> Remember me</label>
+            <button type="button" class="auth-link" id="forgotBtn" aria-expanded="false" aria-controls="forgotPanel">Forgot password?</button>
+          </div>
+          <div class="auth-panel-note" id="forgotPanel" hidden>
+            <p><b>Password resets need email delivery, which this demo doesn’t have.</b> Demo accounts live only in this browser, so the way to start over is to remove the account and create it again.</p>
+            <button type="button" class="auth-link" id="removeAccountBtn">Remove the demo account for this email</button>
+          </div>
+          <button class="btn-submit" type="submit" id="submitBtn" data-label="Sign in" data-busy="Checking you in…">
+            <span class="btn-submit__label">Sign in</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg>
+            <span class="btn-submit__runway" aria-hidden="true"><svg><use href="#i-plane"/></svg></span>
+          </button>
+          <p class="auth-status" id="formStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <p class="auth-alt">New to ROAM? <a href="signup.html">Create an account</a></p>
+      </div>
+
+      <div class="auth-success" id="authSuccess" hidden tabindex="-1">
+        <p class="auth-eyebrow"><svg aria-hidden="true"><use href="#i-check"/></svg><span id="successEyebrow">You’re on board</span></p>
+        <h2 class="auth-title" id="successTitle">Welcome aboard.</h2>
+        <p class="auth-sub" id="successText"></p>
+        <div class="auth-success__actions">
+          <a class="btn-submit btn-submit--link" href="index.html#search"><span class="btn-submit__label">Search flights</span><svg class="ico" aria-hidden="true"><use href="#i-arrow-ur"/></svg></a>
+          <button class="btn-ghost" type="button" id="signOutBtn">Sign out</button>
+        </div>
+      </div>
+
+      <p class="auth-demo"><svg aria-hidden="true"><use href="#i-lock"/></svg>Demo accounts stay in this browser. Nothing is sent to a server.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap auth-foot">
+  <a class="brand brand--foot-auth" href="index.html" aria-label="ROAM home"><span class="brand__word">ROAM</span><svg class="ico" aria-hidden="true"><use href="#i-plane"/></svg></a>
+  <nav aria-label="Help and policies"><a href="index.html#help-centre">Help</a><a href="index.html#privacy">Privacy</a><a href="index.html#terms">Terms</a></nav>
+</footer>
+
+<script src="assets/js/splitflap.js" defer></script>
+<script src="assets/js/auth.js" defer></script>
+</body>
+</html>
