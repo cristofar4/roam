@@ -85,7 +85,7 @@
       <a class="nav__link" href="#explore" data-spy="explore">Explore</a>
       <a class="nav__link" href="#departures" data-spy="departures">Deals</a>
       <a class="nav__link" href="#trips" data-spy="trips">My trips</a>
-      <a class="nav__link" href="#help" data-spy="help">Help</a>
+      <a class="nav__link" href="#help-centre" data-spy="help">Help</a>
     </nav>
 
     <span class="nav__perf nav__perf--2" aria-hidden="true"></span>
@@ -107,7 +107,7 @@
           <li role="option" data-cur="EUR" aria-selected="false"><b>EUR</b><span>Euro</span></li>
         </ul>
       </div>
-      <a class="btn-signin" href="#trips"><svg class="ico ico--sm"><use href="#i-user"/></svg><span>Sign in</span></a>
+      <a class="btn-signin" href="#sign-in"><svg class="ico ico--sm"><use href="#i-user"/></svg><span>Sign in</span></a>
       <button class="nav__burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
         <svg class="ico"><use href="#i-menu"/></svg>
       </button>
@@ -130,9 +130,9 @@
       <li><a href="#explore" data-label="EXPLORE"><span class="menu__gate">A2</span><span class="flaps flaps--menu"></span><span class="sr-only">Explore</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
       <li><a href="#departures" data-label="DEALS"><span class="menu__gate">A3</span><span class="flaps flaps--menu"></span><span class="sr-only">Deals</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
       <li><a href="#trips" data-label="MY TRIPS"><span class="menu__gate">B1</span><span class="flaps flaps--menu"></span><span class="sr-only">My trips</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
-      <li><a href="#help" data-label="HELP"><span class="menu__gate">B2</span><span class="flaps flaps--menu"></span><span class="sr-only">Help</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+      <li><a href="#help-centre" data-label="HELP"><span class="menu__gate">B2</span><span class="flaps flaps--menu"></span><span class="sr-only">Help</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
     </ul>
-    <a class="btn btn--primary btn--block" href="#trips">Sign in to My trips</a>
+    <a class="btn btn--primary btn--block" href="#sign-in">Sign in to My trips</a>
   </div>
 </div>
 
@@ -191,8 +191,9 @@
           <dl class="hud__stats">
             <div><dt>Altitude</dt><dd id="hudAlt">0 ft</dd></div>
             <div><dt>Speed</dt><dd id="hudSpd">260 km/h</dd></div>
-            <div><dt>Fares from</dt><dd id="hudPrice" data-ngn="985000">₦985,000</dd></div>
+            <div><dt>Return from</dt><dd id="hudPrice" data-ngn="985000">₦985,000</dd></div>
           </dl>
+          <p class="hud__note">Altitude and speed are illustrative. Fares are samples.</p>
         </aside>
       </div>
     </div>
@@ -266,36 +267,13 @@
             </div>
           </div>
 
-          <div class="pass__fields pass__fields--leg2" id="leg2" hidden>
-            <div class="pair">
-            <div class="field field--place field--static">
-              <svg class="field__ico"><use href="#i-takeoff"/></svg>
-              <label class="field__label" for="leg2From">Leg 2 from</label>
-              <input class="field__input" id="leg2From" type="text" value="London" readonly>
-              <span class="field__sub" id="leg2FromSub">LHR · Heathrow</span>
-            </div>
-            <span class="swap swap--ghost" aria-hidden="true"><svg class="ico"><use href="#i-arrow-r"/></svg></span>
-            <div class="field field--place field--static">
-              <svg class="field__ico"><use href="#i-landing"/></svg>
-              <label class="field__label" for="leg2To">Leg 2 to</label>
-              <input class="field__input" id="leg2To" type="text" value="Paris" readonly>
-              <span class="field__sub">CDG · Charles de Gaulle</span>
-            </div>
-            </div>
-            <div class="field field--date">
-              <svg class="field__ico"><use href="#i-cal"/></svg>
-              <label class="field__label" for="leg2Date">Depart</label>
-              <span class="field__value" id="leg2Text">Fri 18 Dec</span>
-              <span class="field__sub">2026</span>
-              <input class="field__date" id="leg2Date" type="date" value="2026-12-18" min="2026-11-26">
-            </div>
-            <button type="button" class="field field--add" id="addLeg"><span>+ Add another flight</span><span class="field__sub">Up to 5 legs</span></button>
-          </div>
+          <!-- multi-city flights 2 to 5 (rendered by main.js) -->
+          <div class="pass__legs" id="leg2" hidden></div>
 
           <div class="pass__bottom">
             <label class="check"><input type="checkbox" id="flexDates" checked><span class="check__box"><svg><use href="#i-check"/></svg></span> Flexible dates <em>±3 days</em></label>
             <label class="check"><input type="checkbox" id="directOnly"><span class="check__box"><svg><use href="#i-check"/></svg></span> Direct flights only</label>
-            <span class="pass__note">Prices include taxes and fees.</span>
+            <span class="pass__note">Sample fares include estimated taxes and fees.</span>
           </div>
         </div>
 
@@ -352,7 +330,7 @@
         <div class="cal__foot">
           <span><i class="cal__key cal__key--low"></i>Lowest this week</span>
           <span><i class="cal__key cal__key--sel"></i>Your date</span>
-          <span class="cal__fine">Per adult, return, taxes included. Sample fares.</span>
+          <span class="cal__fine">Per adult, round trip, taxes included. Sample fares.</span>
         </div>
       </div>
     </div>
@@ -390,19 +368,20 @@
         <div class="deps__clock reveal">
           <span>LOS local time</span>
           <b id="depsClock">--:--</b>
+          <em class="demo-pill">Demo flight status</em>
         </div>
       </div>
       <div class="solari reveal" id="solari" role="table" aria-label="Fare deals departing Lagos">
         <div class="solari__row solari__row--head" role="row">
           <span role="columnheader">Time</span>
-          <span role="columnheader">Destination</span>
+          <span role="columnheader">Arriving</span>
           <span role="columnheader" class="col-via">Via</span>
           <span role="columnheader">Fare from</span>
           <span role="columnheader">Status</span>
         </div>
         <div id="solariBody" role="rowgroup"></div>
       </div>
-      <p class="deps__note">Sample fares per adult, return, in your selected currency.</p>
+      <p class="deps__note">Times and statuses are simulated, not live. Sample fares per adult, round trip.</p>
     </div>
   </section>
 
@@ -412,7 +391,7 @@
       <div class="results__side reveal">
         <p class="sign"><span class="sign__ico"><svg><use href="#i-plane"/></svg></span>Flight results</p>
         <h2 class="h2" id="resultsTitle">Your flight. <br>Your priorities.</h2>
-        <p class="lead">Sort by what matters on this trip. Each fare shows the full price with bags and changes spelled out.</p>
+        <p class="lead">Sort by what matters on this trip. Open any result for the full schedule, baggage and fare rules. Results are sample data, not live availability.</p>
         <p class="results__route" id="resultsRoute">LOS → LHR · 14 – 21 Dec · 1 adult · Economy</p>
         <div class="sort" id="sort" role="radiogroup" aria-label="Sort flights">
           <span class="sort__pill" aria-hidden="true"></span>
@@ -424,7 +403,7 @@
         <label class="toggle">
           <input type="checkbox" id="trackPrice">
           <span class="toggle__track"><span class="toggle__thumb"></span></span>
-          <span><b>Track prices</b><small>Get an alert when this route drops</small></span>
+          <span><b>Track prices</b><small>Coming soon: alerts when this route drops</small></span>
         </label>
       </div>
       <div class="results__list" id="resultsList" aria-live="polite"></div>
@@ -484,18 +463,18 @@
         </div>
       </div>
       <div class="trips__copy reveal">
-        <p class="sign sign--dark"><span class="sign__ico"><svg><use href="#i-bag"/></svg></span>My trips</p>
+        <p class="sign sign--dark"><span class="sign__ico"><svg><use href="#i-bag"/></svg></span>My trips · Preview</p>
         <h2 class="h2" id="tripsTitle">Booked. Organised. Ready to go.</h2>
-        <p class="lead">Keep your bookings, traveller details and trip updates together, so the only thing left to remember is your passport.</p>
+        <p class="lead">A preview of how ROAM will keep bookings, traveller details and trip updates together. These features are planned and not available yet.</p>
         <ul class="feats">
-          <li><span class="feats__ico"><svg><use href="#i-bell"/></svg></span><div><b>Gate and delay alerts</b><span>Changes land on your phone as soon as the airline announces them.</span></div></li>
-          <li><span class="feats__ico"><svg><use href="#i-wifi-off"/></svg></span><div><b>Boarding passes offline</b><span>Saved to your phone and ready at security, even with no signal.</span></div></li>
-          <li><span class="feats__ico"><svg><use href="#i-users"/></svg></span><div><b>Every traveller in one place</b><span>Passport details saved once and filled in for every booking.</span></div></li>
-          <li><span class="feats__ico"><svg><use href="#i-share"/></svg></span><div><b>Share the plan</b><span>Send your full itinerary to family with a single link.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-bell"/></svg></span><div><b>Gate and delay alerts</b><span>Planned: updates on your phone when the airline announces a change.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-wifi-off"/></svg></span><div><b>Boarding passes offline</b><span>Planned: passes saved to your phone for use without signal.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-users"/></svg></span><div><b>Every traveller in one place</b><span>Planned: traveller details saved once and reused for bookings.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-share"/></svg></span><div><b>Share the plan</b><span>Planned: send your itinerary to family with one link.</span></div></li>
         </ul>
         <div class="trips__cta">
-          <a class="btn btn--paper btn--lg" href="#top">Explore My trips <svg class="ico"><use href="#i-arrow-ur"/></svg></a>
-          <a class="btn btn--glass btn--lg" href="#help">Manage a booking</a>
+          <a class="btn btn--paper btn--lg" href="#my-trips">Explore My trips <svg class="ico"><use href="#i-arrow-ur"/></svg></a>
+          <a class="btn btn--glass btn--lg" href="#manage-booking">Manage a booking</a>
         </div>
       </div>
     </div>
@@ -521,7 +500,7 @@
         </svg>
       </div>
       <form class="news reveal" id="newsForm" novalidate>
-        <label class="news__label" for="newsEmail">Travel ideas and fare drops, twice a month.</label>
+        <label class="news__label" for="newsEmail">Travel ideas and fare drops, coming soon.</label>
         <div class="news__row">
           <div class="news__field">
             <svg class="ico ico--sm"><use href="#i-mail"/></svg>
@@ -529,7 +508,7 @@
           </div>
           <button class="btn btn--primary" type="submit">Subscribe <svg class="ico ico--sm"><use href="#i-arrow-ur"/></svg></button>
         </div>
-        <p class="news__msg" id="newsMsg" aria-live="polite">Unsubscribe any time with one click.</p>
+        <p class="news__msg" id="newsMsg" aria-live="polite">Sign-up isn’t connected yet. Nothing you enter is sent or stored.</p>
       </form>
     </div>
   </section>
@@ -551,26 +530,37 @@
       </nav>
       <nav class="foot__col" aria-label="Support">
         <b>Support</b>
-        <a href="#help">Help centre</a>
-        <a href="#help">Booking support</a>
-        <a href="#help">Refunds and changes</a>
-        <a href="#help">Baggage guide</a>
+        <a href="#help-centre">Help centre</a>
+        <a href="#booking-support">Booking support</a>
+        <a href="#refunds">Refunds and changes</a>
+        <a href="#baggage">Baggage guide</a>
       </nav>
       <nav class="foot__col" aria-label="Company">
         <b>Company</b>
-        <a href="#help">About ROAM</a>
-        <a href="#help">Careers</a>
-        <a href="#help">Press</a>
-        <a href="#help">Contact</a>
+        <a href="#about">About ROAM</a>
+        <a href="#careers">Careers</a>
+        <a href="#press">Press</a>
+        <a href="#contact">Contact</a>
       </nav>
     </div>
     <div class="foot__mark" aria-hidden="true">ROAM<svg><use href="#i-plane"/></svg></div>
     <div class="foot__bottom">
       <span>© 2026 ROAM. Fares shown are samples for illustration. Hero video: adapted from <a href="https://commons.wikimedia.org/wiki/File:Plane_Spotting_China_Eastern_airlines_cargo_CK-262_B777-200ER_Takeoff.webm" target="_blank" rel="noopener">“Plane Spotting China Eastern airlines cargo CK-262 B777-200ER Takeoff”</a> by small Jia, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, trimmed, retimed, colour graded, with a cloud dissolve added.</span>
-      <nav aria-label="Legal"><a href="#help">Help</a><a href="#help">Booking support</a><a href="#help">Terms</a><a href="#help">Privacy</a></nav>
+      <nav aria-label="Legal"><a href="#help-centre">Help</a><a href="#booking-support">Booking support</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav>
     </div>
   </div>
 </footer>
+
+<!-- Info sheet: help, policies and demo notices (content in main.js) -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet__card">
+    <button class="sheet__close" type="button" id="sheetClose" aria-label="Close"><svg class="ico"><use href="#i-close"/></svg></button>
+    <p class="sign"><span class="sign__ico"><svg><use href="#i-globe"/></svg></span><span id="sheetEyebrow">Help</span></p>
+    <h2 class="sheet__title" id="sheetTitle">Help centre</h2>
+    <div class="sheet__body" id="sheetBody"></div>
+    <div class="sheet__actions" id="sheetActions"></div>
+  </div>
+</dialog>
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
 

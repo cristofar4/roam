@@ -97,6 +97,43 @@ ROAM.DESTINATIONS = {
   ]
 };
 
+/* Where travellers actually land when the destination has no airport of its own */
+ROAM.ARRIVALS = {
+  KIX: 'Fly into Kansai International (KIX), then travel on to Kyoto.',
+  YYC: 'Fly into Calgary International (YYC), then travel on to Banff.',
+  NBO: 'Flights land in Nairobi (NBO). The onward journey to the Mara is separate.',
+  NAP: 'Fly into Naples (NAP), then travel on to the coast.',
+  MLE: 'Fly into Velana International, Malé (MLE). Resort transfers are separate.'
+};
+
+/* SAMPLE DATA. These carriers, flight numbers and fare rules are placeholders for the
+   demo. They are not real airlines, schedules or policies. */
+ROAM.CARRIERS = [
+  { name: 'Demo carrier A', prefix: 'A' },
+  { name: 'Demo carrier B', prefix: 'B' },
+  { name: 'Demo carrier C', prefix: 'C' },
+  { name: 'Demo carrier D', prefix: 'D' }
+];
+
+/* Share of each sample price shown as estimated taxes and fees */
+ROAM.TAX_SHARE = 0.22;
+
+/* Price of a child (2-11) and an infant on a lap, relative to an adult */
+ROAM.PAX_PRICE = { adults: 1, children: 0.75, infants: 0.1 };
+
+/* Sample fare families. Fees are in NGN per traveller. */
+ROAM.FARE_FAMILIES = [
+  { name: 'Light', mult: 1,
+    bags: { personal: true, cabin: false, checked: 0 },
+    change: { allowed: false }, refund: { allowed: false } },
+  { name: 'Classic', mult: 1.16,
+    bags: { personal: true, cabin: true, checked: 1 },
+    change: { allowed: true, feeNgn: 45000 }, refund: { allowed: false } },
+  { name: 'Flex', mult: 1.38,
+    bags: { personal: true, cabin: true, checked: 2 },
+    change: { allowed: true, feeNgn: 0 }, refund: { allowed: true, deductionNgn: 60000 } }
+];
+
 /* Indicative exchange rates (NGN per unit) */
 ROAM.RATES = { NGN: 1, USD: 1480, GBP: 1960, EUR: 1720 };
 

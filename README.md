@@ -23,11 +23,11 @@ Then visit http://localhost:8000.
 | --- | --- |
 | **Navbar** | A floating boarding pass with perforated notches between its stubs. A small jet flies between links on hover, drawing a dashed contrail, and follows the section you're reading. It also has a split-flap world clock (LOS, LHR, DXB, JFK, CPT), a currency switcher and a route-line scroll progress bar. On phones the menu opens as a departures board. |
 | **Hero** | Real video of a Boeing 777 taking off at dusk: it emerges from mist on the runway, rotates, lifts off and climbs away until the cloud swallows it, then the loop starts again. On desktop the footage fills the hero; on phones and tablets it becomes an edge-to-edge film strip under the buttons so the whole plane stays in view. A flight card shows the destination, and its altitude and speed follow the footage ("Taking off for", then "Climbing to"). The split-flap headline flips to a new city every few seconds. **Surprise me** picks one and loads it into the search, and the card has pause and next buttons. |
-| **Search** | A boarding-pass form with round trip, one way and multi-city options. It has airport autocomplete (keyboard friendly), swap, native date pickers, traveller counters and cabin class. The stub mirrors your route and date. |
+| **Search** | A boarding-pass form for round trip, one way and multi-city (up to 5 flights, each with its own airports and date). It has airport autocomplete (keyboard friendly), swap, native date pickers, traveller counters and cabin class. It checks for identical departure and arrival airports, past dates, returns before departure and multi-city flights out of date order, and explains what to fix. |
 | **Flexible dates** | A seven-day fare calendar that marks the lowest day and tells you how much you'd save. Tap a day to move your trip. |
 | **Destinations** | Four tabbed collections in a bento grid. Each card has a postage-stamp price and a postmark, and **Find flights** loads that city into the search. |
 | **Departures board** | A live-feeling split-flap board of deals leaving Lagos that rolls every few seconds. Tap a row to load it. |
-| **Results** | Flight options built from real airport coordinates and time zones. You can sort by recommended, cheapest, fastest or fewest stops (cards animate into place) and open fare tiers (Light, Classic, Flex). |
+| **Results** | Sample itineraries built from airport coordinates and time zones. Each card shows every flight in the trip (outbound and return, or each multi-city flight) and the total for all travellers. "Details & fares" lists each segment with carrier, flight number, airports, local dates and times, next-day arrivals and layovers, then compares the Light, Classic and Flex fare families (baggage, change fee, fare difference, refund deduction) and breaks the price down per traveller with estimated taxes. If a search can't be shown, the results explain why instead of showing another route. |
 | **My trips** | A phone mock-up with a live trip card, check-in progress and a gate-change alert. |
 | **Send-off** | A newsletter sign-up with validation and a closing headline. |
 
@@ -55,8 +55,24 @@ assets/video/          hero video loops (WebM + MP4) and poster frames
 - The hero video comes in two sizes (1600px and 720p) in WebM (VP9) with MP4 (H.264)
   as the fallback, picked by screen size and browser support. It pauses itself
   when scrolled out of view.
-- Search, fare selection, price tracking and sign-up are front-end only. Nothing
-  is sent anywhere, and the fare picker ends before checkout.
+- Search, fare selection and sign-up are front-end only. Nothing is sent anywhere,
+  and the fare picker ends before checkout.
+
+## Sample data and demo features
+
+Everything below is clearly labelled on the page:
+
+- **Flights and fares:** carriers ("Demo carrier A" to "D"), flight numbers,
+  schedules, prices and fare-family rules are generated sample data in
+  `assets/js/data.js` and `assets/js/main.js`. They are not real airlines, live
+  availability or airline policies.
+- **Departures board:** times and statuses are simulated ("Demo flight status").
+- **Hero flight card:** altitude and speed are illustrative.
+- **Not built yet:** sign-in, My trips (gate alerts, offline boarding passes,
+  saved travellers, sharing), booking management, price alerts and the newsletter.
+  Their buttons open a sheet that says so.
+- **Help, support and policy links** open sheets describing what the demo actually
+  does. No terms of use or privacy policy for a live service have been published.
 
 ## Video credit
 

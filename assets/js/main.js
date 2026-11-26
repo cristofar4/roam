@@ -57,11 +57,24 @@
     var h = bestHubs(o, d)[0];
     return { stops: 1, mins: legMins(o, h) + legMins(h, d) + 100, via: [h] };
   }
+  // sample round-trip fare per adult, economy (same in both directions)
   function baseFare(o, d) {
     if (o === 'LOS' && DEST_BY_CODE[d]) return DEST_BY_CODE[d].ngn;
+    if (d === 'LOS' && DEST_BY_CODE[o]) return DEST_BY_CODE[o].ngn;
     return Math.round((260000 + km(AP[o], AP[d]) * 175) / 1000) * 1000;
   }
   var CABIN_MULT = { 'Economy': 1, 'Premium economy': 1.65, 'Business': 3.4, 'First': 5.6 };
+  // share of the round-trip fare charged for each flight, by trip type
+  var LEG_SHARE = { 'return': 0.5, oneway: 0.62, multi: 0.6 };
+  // busier days cost more: weekday pattern plus the December holiday peak
+  function dateFactor(date) {
+    var adj = [0.12, 0.02, -0.07, -0.09, 0, 0.1, 0.04][date.getDay()];
+    var m = date.getMonth(), d = date.getDate();
+    if (m === 11 && d >= 18 && d <= 24) adj += 0.14;
+    else if (m === 11 && d >= 26) adj += 0.08;
+    else if (m === 0 && d <= 3) adj += 0.1;
+    return 1 + adj;
+  }
 
   function dur(m) { return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; }
   function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
@@ -87,7 +100,9 @@
     from: 'LOS', to: 'LHR',
     depart: firstDepart, ret: addDays(firstDepart, 7),
     trip: 'return', pax: { adults: 1, children: 0, infants: 0 }, cabin: 'Economy',
-    currency: 'NGN', sort: 'best', direct: false, calStart: firstDepart
+    currency: 'NGN', sort: 'best', direct: false, calStart: firstDepart,
+    legs: [], // multi-city flights 2 to 5: { from, to, date, fromAuto }
+    tried: false // true once a search was submitted, so missing fields get flagged
   };
   try { var savedCur = localStorage.getItem('roam-currency'); if (savedCur && R.RATES[savedCur]) state.currency = savedCur; } catch (e) { /* storage unavailable */ }
 
@@ -97,7 +112,8 @@
     if (!p.children && !p.infants) return p.adults + (p.adults === 1 ? ' adult' : ' adults');
     return paxCount() + ' travellers';
   }
-  function paxFactor() { return state.pax.adults + state.pax.children * 0.75 + state.pax.infants * 0.1; }
+  function paxFactor() { return state.pax.adults + state.pax.children * R.PAX_PRICE.children + state.pax.infants * R.PAX_PRICE.infants; }
+  function tripName() { return state.trip === 'return' ? 'Round trip' : state.trip === 'oneway' ? 'One way' : 'Multi-city'; }
 
   /* ------------------------------------------------------------------
      Money
@@ -479,9 +495,12 @@
       movePill(tripSeg, tripPill);
       $('#fieldReturn').classList.toggle('is-disabled', state.trip !== 'return');
       $('#returnInput').disabled = state.trip !== 'return';
+      if (state.trip === 'multi' && !state.legs.length) {
+        state.legs.push({ from: state.to, to: state.to === 'CDG' ? 'AMS' : 'CDG', date: addDays(state.depart, 4), fromAuto: true });
+      }
       $('#leg2').hidden = state.trip !== 'multi';
-      syncUI();
-      renderResults();
+      if (state.trip === 'multi') renderLegs();
+      refresh();
     });
   });
 
@@ -544,7 +563,7 @@
         state.pax[k] = Math.max(0, state.pax[k] + +b.dataset.d);
         if (state.pax.infants > state.pax.adults) state.pax.infants = state.pax.adults;
         renderPax();
-        syncUI();
+        refresh();
       });
     });
   });
@@ -569,7 +588,8 @@
   /* airports combobox */
   function setPlace(side, code) {
     state[side] = code;
-    syncUI();
+    if (side === 'to' && state.legs[0] && state.legs[0].fromAuto) state.legs[0].from = code;
+    refresh();
   }
   function airportMatches(q) {
     q = q.trim().toLowerCase();
@@ -583,11 +603,11 @@
     starts.sort(function (a, b) { return (a.code.toLowerCase() === q ? 0 : 1) - (b.code.toLowerCase() === q ? 0 : 1) || a.city.length - b.city.length || a.city.localeCompare(b.city); });
     return starts.concat(contains);
   }
-  function combobox(side) {
-    var input = $('#' + side + 'Input');
-    var list = $('#' + side + 'List');
+  // one airport picker; getCode/setCode connect it to whichever part of the itinerary it edits
+  function combobox(input, list, getCode, setCode, idp) {
     var field = input.closest('.field');
     var items = [], active = -1;
+    function cityOf() { var c = getCode(); return c ? AP[c].city : ''; }
     function render(q) {
       items = airportMatches(q);
       active = items.length ? 0 : -1;
@@ -595,24 +615,24 @@
         list.innerHTML = '<li class="ac__empty" role="option" aria-disabled="true">No airports match “' + q.replace(/[<>&"]/g, '') + '”. Try a city or a three-letter code.</li>';
       } else {
         list.innerHTML = items.map(function (a, i) {
-          return '<li role="option" id="' + side + '-opt-' + i + '" aria-selected="' + (i === active) + '" data-code="' + a.code + '">' +
+          return '<li role="option" id="' + idp + '-opt-' + i + '" aria-selected="' + (i === active) + '" data-code="' + a.code + '">' +
             '<span class="ac__code">' + a.code + '</span><span><b>' + a.city + '</b><span>' + a.name + ', ' + a.country + '</span></span></li>';
         }).join('');
       }
-      input.setAttribute('aria-activedescendant', active > -1 ? side + '-opt-' + active : '');
+      input.setAttribute('aria-activedescendant', active > -1 ? idp + '-opt-' + active : '');
     }
     function open() { list.hidden = false; input.setAttribute('aria-expanded', 'true'); field.classList.add('is-open'); }
-    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); field.classList.remove('is-open'); input.value = AP[state[side]].city; }
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); field.classList.remove('is-open'); input.value = cityOf(); }
     function highlight(i) {
       var opts = $$('li[data-code]', list);
       if (!opts.length) return;
       active = (i + opts.length) % opts.length;
       opts.forEach(function (o, k) { o.setAttribute('aria-selected', String(k === active)); });
       opts[active].scrollIntoView({ block: 'nearest' });
-      input.setAttribute('aria-activedescendant', side + '-opt-' + active);
+      input.setAttribute('aria-activedescendant', idp + '-opt-' + active);
     }
-    function choose(code) { setPlace(side, code); close(); }
-    input.addEventListener('focus', function () { render(''); open(); input.select(); setTimeout(function () { if (document.activeElement === input && input.value === AP[state[side]].city) input.select(); }, 0); });
+    function choose(code) { close(); setCode(code); }
+    input.addEventListener('focus', function () { render(''); open(); input.select(); setTimeout(function () { if (document.activeElement === input && input.value === cityOf()) input.select(); }, 0); });
     input.addEventListener('click', function () { if (list.hidden) { render(''); open(); input.select(); } });
     input.addEventListener('input', function () { render(input.value); open(); });
     input.addEventListener('keydown', function (e) {
@@ -629,54 +649,177 @@
     });
     field.addEventListener('click', function (e) { if (e.target === field || e.target.classList.contains('field__sub') || e.target.classList.contains('field__label')) input.focus(); });
   }
-  combobox('from');
-  combobox('to');
+  combobox($('#fromInput'), $('#fromList'), function () { return state.from; }, function (c) { setPlace('from', c); }, 'from');
+  combobox($('#toInput'), $('#toList'), function () { return state.to; }, function (c) { setPlace('to', c); }, 'to');
 
   $('#swap').addEventListener('click', function () {
     var f = state.from; state.from = state.to; state.to = f;
+    if (state.legs[0] && state.legs[0].fromAuto) state.legs[0].from = state.to;
     this.classList.toggle('is-spun');
-    syncUI();
+    refresh();
   });
 
   /* dates */
+  function openPicker(input, e) {
+    if (input.disabled) return;
+    try { input.showPicker(); } catch (err) { if (!e || e.target !== input) input.focus(); }
+  }
+  // moving the departure keeps the trip length and the spacing between multi-city flights
+  function shiftDepart(d) {
+    var delta = nightsBetween(state.depart, d);
+    var len = Math.max(0, nightsBetween(state.depart, state.ret));
+    state.depart = d;
+    if (state.ret < d) state.ret = addDays(d, len);
+    state.legs.forEach(function (l) { l.date = addDays(l.date, delta); });
+  }
   function bindDate(fieldId, inputId, key) {
     var field = $(fieldId), input = $(inputId);
-    field.addEventListener('click', function (e) {
-      if (input.disabled) return;
-      if (e.target !== input) { try { input.showPicker(); } catch (err) { input.focus(); } }
-      else { try { input.showPicker(); } catch (err) { /* native picker opens on its own */ } }
-    });
+    field.addEventListener('click', function (e) { openPicker(input, e); });
     input.addEventListener('change', function () {
       if (!input.value) return;
       var d = fromIso(input.value);
-      if (d < today) d = today;
-      if (key === 'depart') {
-        var len = Math.max(1, nightsBetween(state.depart, state.ret));
-        state.depart = d;
-        if (state.ret <= d) state.ret = addDays(d, len);
-        state.calStart = d;
-      } else {
-        state.ret = d <= state.depart ? addDays(state.depart, 1) : d;
-      }
-      syncUI();
-      renderCal();
-      renderResults();
+      if (key === 'depart') { shiftDepart(d); state.calStart = d; }
+      else state.ret = d;
+      refresh();
     });
   }
   bindDate('#fieldDepart', '#departInput', 'depart');
   bindDate('#fieldReturn', '#returnInput', 'ret');
-  $('#leg2Date').closest('.field').addEventListener('click', function () { try { $('#leg2Date').showPicker(); } catch (e) { /* ignore */ } });
-  $('#leg2Date').addEventListener('change', function () { var d = fromIso(this.value); $('#leg2Text').textContent = nice(d); });
-  $('#addLeg').addEventListener('click', function () { toast('Multi-city trips can have up to 5 flights.', 'i-plane'); });
+
+  /* multi-city: flights 2 to 5 */
+  var legsWrap = $('#leg2');
+  var MAX_FLIGHTS = 5;
+  function legPlaceHTML(side, i) {
+    var n = i + 2, id = 'leg' + (side === 'from' ? 'From' : 'To') + i;
+    return '<div class="field field--place" data-leg-' + side + '="' + i + '"><svg class="field__ico"><use href="#i-' + (side === 'from' ? 'takeoff' : 'landing') + '"/></svg>' +
+      '<label class="field__label" for="' + id + '">Flight ' + n + ' ' + side + '</label>' +
+      '<input class="field__input" id="' + id + '" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + 'List" spellcheck="false" placeholder="City or airport">' +
+      '<span class="field__sub"></span><ul class="ac" id="' + id + 'List" role="listbox" aria-label="Flight ' + n + (side === 'from' ? ' departure' : ' arrival') + ' airports" hidden></ul></div>';
+  }
+  function legRowHTML(leg, i) {
+    var n = i + 2, full = state.legs.length >= MAX_FLIGHTS - 1;
+    var action = i === 0
+      ? '<button type="button" class="field field--add" data-add-leg' + (full ? ' disabled' : '') + '><span>+ Add another flight</span><span class="field__sub">' + (full ? 'Maximum of 5 flights' : 'Up to 5 flights') + '</span></button>'
+      : '<button type="button" class="field field--add field--remove" data-remove-leg="' + i + '"><span>Remove flight ' + n + '</span><span class="field__sub">Keeps the other flights</span></button>';
+    return '<div class="pass__fields pass__fields--leg2" data-leg="' + i + '"><div class="pair">' +
+      legPlaceHTML('from', i) + '<span class="swap swap--ghost" aria-hidden="true"><svg class="ico"><use href="#i-arrow-r"/></svg></span>' + legPlaceHTML('to', i) + '</div>' +
+      '<div class="field field--date" data-leg-date="' + i + '"><svg class="field__ico"><use href="#i-cal"/></svg><label class="field__label" for="legDate' + i + '">Flight ' + n + ' date</label>' +
+      '<span class="field__value"></span><span class="field__sub"></span><input class="field__date" id="legDate' + i + '" type="date" min="' + iso(today) + '"></div>' +
+      action + '</div>';
+  }
+  function renderLegs() {
+    legsWrap.innerHTML = state.legs.map(legRowHTML).join('');
+    state.legs.forEach(function (leg, i) {
+      combobox($('#legFrom' + i), $('#legFrom' + i + 'List'), function () { return state.legs[i] && state.legs[i].from; },
+        function (c) { state.legs[i].from = c; state.legs[i].fromAuto = false; refresh(); }, 'lf' + i);
+      combobox($('#legTo' + i), $('#legTo' + i + 'List'), function () { return state.legs[i] && state.legs[i].to; },
+        function (c) { state.legs[i].to = c; if (state.legs[i + 1] && state.legs[i + 1].fromAuto) state.legs[i + 1].from = c; refresh(); }, 'lt' + i);
+      var dInput = $('#legDate' + i);
+      $('[data-leg-date="' + i + '"]', legsWrap).addEventListener('click', function (e) { openPicker(dInput, e); });
+      dInput.addEventListener('change', function () { if (dInput.value) { state.legs[i].date = fromIso(dInput.value); refresh(); } });
+    });
+    syncLegs();
+  }
+  function syncLegs() {
+    state.legs.forEach(function (l, i) {
+      ['from', 'to'].forEach(function (side) {
+        var input = $('#leg' + (side === 'from' ? 'From' : 'To') + i);
+        if (!input) return;
+        var code = l[side];
+        if (document.activeElement !== input) input.value = code ? AP[code].city : '';
+        input.parentNode.querySelector('.field__sub').textContent = code ? code + ' · ' + AP[code].name : 'Choose an airport';
+      });
+      var df = $('[data-leg-date="' + i + '"]', legsWrap);
+      if (!df) return;
+      $('.field__value', df).textContent = nice(l.date);
+      $('.field__sub', df).textContent = String(l.date.getFullYear());
+      $('#legDate' + i).value = iso(l.date);
+    });
+  }
+  legsWrap.addEventListener('click', function (e) {
+    var add = e.target.closest('[data-add-leg]'), rem = e.target.closest('[data-remove-leg]');
+    if (add && state.legs.length < MAX_FLIGHTS - 1) {
+      var last = state.legs[state.legs.length - 1];
+      state.legs.push({ from: last.to, to: null, date: addDays(last.date, 3), fromAuto: true });
+      renderLegs();
+      refresh();
+      $('#legTo' + (state.legs.length - 1)).focus();
+    } else if (rem) {
+      state.legs.splice(+rem.dataset.removeLeg, 1);
+      renderLegs();
+      refresh();
+    }
+  });
 
   $('#directOnly').addEventListener('change', function () { state.direct = this.checked; renderResults(); });
 
+  /* validation: same airports, past dates, return before departure, flights out of order */
+  function validateSearch() {
+    var errs = [];
+    function add(msg, el, kind) { errs.push({ msg: msg, el: el, kind: kind || 'conflict' }); }
+    var multi = state.trip === 'multi';
+    if (state.from === state.to) add((multi ? 'Flight 1 departs' : 'Your flight departs') + ' from and arrives at the same airport (' + state.from + '). Choose a different destination.', $('#fieldTo'));
+    if (state.depart < today) add('The departure date has passed. Choose ' + nice(today) + ' or later.', $('#fieldDepart'));
+    if (state.trip === 'return' && state.ret < state.depart) {
+      add('Your return (' + nice(state.ret) + ') is before your departure (' + nice(state.depart) + '). Choose a return date on or after ' + nice(state.depart) + '.', $('#fieldReturn'));
+    }
+    if (multi) {
+      var prev = state.depart;
+      state.legs.forEach(function (l, i) {
+        var n = i + 2;
+        var fF = legsWrap.querySelector('[data-leg-from="' + i + '"]'), fT = legsWrap.querySelector('[data-leg-to="' + i + '"]'), fD = legsWrap.querySelector('[data-leg-date="' + i + '"]');
+        if (!l.from) add('Choose where flight ' + n + ' departs from.', fF, 'missing');
+        if (!l.to) add('Choose where flight ' + n + ' arrives.', fT, 'missing');
+        if (l.from && l.to && l.from === l.to) add('Flight ' + n + ' departs from and arrives at the same airport (' + l.from + ').', fT);
+        if (l.date < prev) add('Flight ' + n + ' (' + nice(l.date) + ') is dated before flight ' + (n - 1) + ' (' + nice(prev) + '). Put the flights in date order.', fD);
+        prev = l.date;
+      });
+    }
+    return errs;
+  }
+  var searchErr = $('#searchError');
+  function showValidation(errs) {
+    $$('.field.is-invalid', form).forEach(function (el) { el.classList.remove('is-invalid'); });
+    var shown = errs.filter(function (e) { return e.kind !== 'missing' || state.tried; });
+    shown.forEach(function (e) { if (e.el) e.el.classList.add('is-invalid'); });
+    if (shown.length) {
+      searchErr.innerHTML = shown.length === 1 ? shown[0].msg : '<ul>' + shown.map(function (e) { return '<li>' + e.msg + '</li>'; }).join('') + '</ul>';
+      searchErr.hidden = false;
+    } else searchErr.hidden = true;
+  }
+
+  function shortDate(d) { return d.getDate() + ' ' + MON[d.getMonth()]; }
+  function rangeText(a, b) {
+    return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
+      ? (a.getDate() === b.getDate() ? shortDate(a) : a.getDate() + ' – ' + shortDate(b))
+      : shortDate(a) + ' – ' + shortDate(b);
+  }
+  function routeShort() {
+    if (state.trip !== 'multi') return state.from + ' → ' + state.to;
+    var codes = [state.from, state.to], contiguous = true;
+    state.legs.forEach(function (l) { if (l.from !== codes[codes.length - 1]) contiguous = false; codes.push(l.to || '?'); });
+    if (contiguous) return codes.join(' → ');
+    return [state.from + ' → ' + state.to].concat(state.legs.map(function (l) { return (l.from || '?') + ' → ' + (l.to || '?'); })).join(', ');
+  }
+  function itinerarySummary() {
+    var tail = ' · ' + paxLabel() + ' · ' + state.cabin;
+    if (state.trip === 'oneway') return state.from + ' → ' + state.to + ' · One way · ' + shortDate(state.depart) + tail;
+    if (state.trip === 'return') return state.from + ' → ' + state.to + ' · Round trip · ' + rangeText(state.depart, state.ret) + tail;
+    var parts = [state.from + ' → ' + state.to + ' ' + shortDate(state.depart)].concat(state.legs.map(function (l) {
+      return (l.from || '?') + ' → ' + (l.to || '?') + ' ' + shortDate(l.date);
+    }));
+    return 'Multi-city · ' + parts.join(' · ') + tail;
+  }
+
   function syncUI() {
-    var f = AP[state.from], t = AP[state.to];
+    var f = AP[state.from], t = AP[state.to], multi = state.trip === 'multi';
     if (document.activeElement !== $('#fromInput')) $('#fromInput').value = f.city;
     if (document.activeElement !== $('#toInput')) $('#toInput').value = t.city;
     $('#fromSub').textContent = f.code + ' · ' + f.name;
     $('#toSub').textContent = t.code + ' · ' + t.name;
+    $('label[for="fromInput"]').textContent = multi ? 'Flight 1 from' : 'From';
+    $('label[for="toInput"]').textContent = multi ? 'Flight 1 to' : 'To';
+    $('label[for="departInput"]').textContent = multi ? 'Flight 1 date' : 'Depart';
     $('#stubFrom').textContent = f.code;
     $('#stubTo').textContent = t.code;
     $('#stubClass').textContent = state.cabin;
@@ -684,31 +827,29 @@
     $('#departText').textContent = nice(state.depart);
     $('#departSub').textContent = String(state.depart.getFullYear());
     $('#departInput').value = iso(state.depart);
-    $('#returnText').textContent = state.trip === 'return' ? nice(state.ret) : 'One way';
     var n = nightsBetween(state.depart, state.ret);
-    $('#returnSub').textContent = state.trip === 'return' ? n + (n === 1 ? ' night' : ' nights') : 'No return flight';
+    $('#returnText').textContent = state.trip === 'return' ? nice(state.ret) : multi ? 'Not needed' : 'One way';
+    $('#returnSub').textContent = state.trip === 'return' ? (n < 0 ? 'Before departure' : n + (n === 1 ? ' night' : ' nights')) : multi ? 'Add flights below' : 'No return flight';
     $('#returnInput').value = iso(state.ret);
-    $('#returnInput').min = iso(addDays(state.depart, 1));
-    $('#leg2From').value = t.city;
-    $('#leg2FromSub').textContent = t.code + ' · ' + t.name;
-    var dateText = state.trip === 'return'
-      ? (state.depart.getMonth() === state.ret.getMonth()
-        ? state.depart.getDate() + ' – ' + state.ret.getDate() + ' ' + MON[state.ret.getMonth()]
-        : state.depart.getDate() + ' ' + MON[state.depart.getMonth()] + ' – ' + state.ret.getDate() + ' ' + MON[state.ret.getMonth()])
-      : state.depart.getDate() + ' ' + MON[state.depart.getMonth()] + ' · One way';
-    $('#resultsRoute').textContent = f.code + ' → ' + t.code + ' · ' + dateText + ' · ' + paxLabel() + ' · ' + state.cabin;
-    $('#calRoute').textContent = f.code + ' → ' + t.code + ' · ' + (state.trip === 'oneway' ? 'One way' : 'Return') + ' · ' + state.cabin;
+    $('#returnInput').min = iso(state.depart);
+    if (multi) syncLegs();
+    $('#resultsRoute').textContent = itinerarySummary();
+    var calScope = state.trip === 'return' ? 'Round trip' : state.trip === 'oneway' ? 'One way' : 'Flight 1 of ' + (state.legs.length + 1);
+    $('#calRoute').textContent = f.code + ' → ' + t.code + ' · ' + calScope + ' · ' + state.cabin;
+    $('.cal__fine').textContent = 'Per adult, ' + (state.trip === 'return' ? 'round trip' : state.trip === 'oneway' ? 'one way' : 'flight 1 only') + ', taxes included. Sample fares.';
   }
+  function refresh() { syncUI(); renderCal(); renderResults(); }
 
   /* submit */
-  var searchErr = $('#searchError');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    searchErr.hidden = true;
-    if (state.from === state.to) {
-      searchErr.textContent = 'Your departure and destination are the same. Choose a different destination to see flights.';
-      searchErr.hidden = false;
-      pulse($('#fieldTo'));
+    state.tried = true;
+    var errs = validateSearch();
+    showValidation(errs);
+    if (errs.length) {
+      renderResults();
+      var first = errs.filter(function (x) { return x.el; })[0];
+      if (first) first.el.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
       return;
     }
     var btn = $('#searchBtn');
@@ -722,7 +863,7 @@
       renderCal();
       renderResults();
       document.getElementById('results').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-      toast(currentFlights.length + ' options found for ' + state.from + ' → ' + state.to + '.', 'i-check');
+      toast(currentFlights.length + ' sample itineraries for ' + routeShort() + ' (' + tripName().toLowerCase() + ').', 'i-check');
     }, reduceMotion ? 100 : 950);
   });
 
@@ -740,15 +881,14 @@
   /* ==================================================================
      FARE CALENDAR
      ================================================================== */
+  // cheapest sample price per adult if the trip started on this date (same engine as the results)
   function dayFare(date) {
-    var base = baseFare(state.from, state.to) * CABIN_MULT[state.cabin] * (state.trip === 'oneway' ? 0.62 : 1);
-    var adj = [0.12, 0.02, -0.07, -0.09, 0, 0.1, 0.04][date.getDay()];
-    var m = date.getMonth(), d = date.getDate(), hol = 0;
-    if (m === 11 && d >= 18 && d <= 24) hol = 0.14;
-    else if (m === 11 && d >= 26) hol = 0.08;
-    else if (m === 0 && d <= 3) hol = 0.1;
-    var r = seeded(state.from + state.to + iso(date))();
-    return Math.round(base * (1 + adj + hol + (r - 0.5) * 0.12) / 1000) * 1000;
+    if (state.from === state.to) return null;
+    var reqs = legRequests(nightsBetween(state.depart, date));
+    if (state.trip === 'multi') reqs = reqs.slice(0, 1);
+    var its = buildItineraries(reqs);
+    if (!its.length) return null;
+    return Math.min.apply(null, its.map(function (it) { return priceFor(it.perAdult, 1).adult; }));
   }
   var calDays = $('#calDays');
   var calLowest = null;
@@ -757,6 +897,16 @@
     for (var i = 0; i < 7; i++) {
       var dt = addDays(state.calStart, i);
       days.push({ d: dt, p: dayFare(dt) });
+    }
+    if (days.some(function (x) { return x.p == null; })) {
+      calLowest = null;
+      calDays.innerHTML = days.map(function (x, i) {
+        return '<button type="button" class="day" role="radio" aria-checked="false" style="--i:' + i + '" data-date="' + iso(x.d) + '" disabled aria-label="' + nice(x.d) + ', no fare">' +
+          '<span class="day__dow">' + DOW[x.d.getDay()] + '</span><span class="day__date">' + x.d.getDate() + '</span>' +
+          '<span class="day__bar-wrap"></span><span class="day__price">–</span></button>';
+      }).join('');
+      $('#flexSaving').innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-swapdate"/></svg><span>Choose two different airports to compare fares across the week.</span>';
+      return;
     }
     var prices = days.map(function (x) { return x.p; });
     var min = Math.min.apply(null, prices), max = Math.max.apply(null, prices);
@@ -789,13 +939,12 @@
     }
   }
   function moveDepart(d, announce) {
-    var len = Math.max(1, nightsBetween(state.depart, state.ret));
-    state.depart = d;
-    state.ret = addDays(d, len);
-    syncUI();
-    renderCal();
-    renderResults();
-    if (announce) toast('Departure moved to ' + nice(d) + '. Return is ' + nice(state.ret) + '.', 'i-cal');
+    shiftDepart(d);
+    refresh();
+    if (announce) {
+      var tail = state.trip === 'return' ? ' Return is ' + nice(state.ret) + '.' : state.trip === 'multi' ? ' Later flights moved by the same number of days.' : '';
+      toast('Departure moved to ' + nice(d) + '.' + tail, 'i-cal');
+    }
   }
   calDays.addEventListener('click', function (e) {
     var b = e.target.closest('.day');
@@ -804,7 +953,8 @@
   $('#calPrev').addEventListener('click', function () { state.calStart = addDays(state.calStart, -7); if (state.calStart < today) state.calStart = today; renderCal(); });
   $('#calNext').addEventListener('click', function () { state.calStart = addDays(state.calStart, 7); renderCal(); });
   $('#useCheapest').addEventListener('click', function () {
-    if (calLowest && !sameDay(calLowest.d, state.depart)) moveDepart(calLowest.d, true);
+    if (!calLowest) return;
+    if (!sameDay(calLowest.d, state.depart)) moveDepart(calLowest.d, true);
     else toast('You are already on the cheapest day this week.', 'i-check');
   });
 
@@ -827,10 +977,11 @@
       return '<article class="dest">' +
         '<img class="dest__img" src="assets/img/' + d.img + '.webp" alt="' + d.alt + '" width="' + w + '" height="' + h + '"' + (tab === 'city' && i < 2 ? '' : ' loading="lazy"') + '>' +
         postmark('pm-' + tab + '-' + i) +
-        '<div class="stamp"><div class="stamp__in"><span class="stamp__from">from</span><span class="stamp__price" data-ngn="' + d.ngn + '" data-fmt="compact">' + money(d.ngn, 'compact') + '</span><span class="stamp__code">LOS · ' + d.code + '</span></div></div>' +
+        '<div class="stamp"><div class="stamp__in"><span class="stamp__from">Return from</span><span class="stamp__price" data-ngn="' + d.ngn + '" data-fmt="compact">' + money(d.ngn, 'compact') + '</span><span class="stamp__code">LOS · ' + d.code + '</span></div></div>' +
         '<div class="dest__body"><div class="dest__text">' +
-        '<p class="dest__meta"><span>LOS</span><svg aria-hidden="true"><use href="#i-plane"/></svg><span>' + d.code + '</span><span class="dest__stops">· ' + stopsLabel(info) + '</span><span>· ' + dur(info.mins) + '</span></p>' +
+        '<p class="dest__meta"><span>LOS</span><svg aria-hidden="true"><use href="#i-plane"/></svg><span>' + d.code + '</span><span class="dest__stops">· ' + stopsLabel(info) + (R.ARRIVALS[d.code] && !info.stops ? ' to ' + AP[d.code].city : '') + '</span><span>· ' + dur(info.mins) + '</span></p>' +
         '<h3 class="dest__city">' + d.name + '</h3>' +
+        (R.ARRIVALS[d.code] ? '<p class="dest__arrive">' + R.ARRIVALS[d.code] + '</p>' : '') +
         '<p class="dest__tag">' + d.tag + '</p></div>' +
         '<button class="dest__cta" type="button" data-code="' + d.code + '" aria-label="Find flights to ' + d.name + '"><span>Find flights</span><svg class="ico ico--sm" aria-hidden="true"><use href="#i-arrow-ur"/></svg></button>' +
         '</div></article>';
@@ -865,7 +1016,8 @@
     setPlace('to', code);
     document.getElementById('search').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
     setTimeout(function () { pulse($('#fieldTo')); }, 450);
-    toast((name || AP[code].city) + ' is loaded. Check your dates, then search.', 'i-pin');
+    var airport = AP[code].city + ' (' + code + ')';
+    toast((name && name !== AP[code].city ? 'Flights to ' + airport + ' for ' + name + ' are loaded.' : airport + ' is loaded.') + ' Check your dates, then search.', 'i-pin');
   }
   bento.addEventListener('click', function (e) {
     var b = e.target.closest('.dest__cta');
@@ -926,12 +1078,12 @@
       var f = boardFlaps[i];
       var o = { instant: instant, delay: instant ? 0 : i * 120 };
       f.time.set(hhmm(r.time), o);
-      f.dest.set(d.name, o);
+      f.dest.set(AP[d.code].city, o);
       f.via.set(viaLabel(info), o);
       f.fare.set(money(d.ngn, 'compact'), o);
       $$('.status', rowEl).forEach(function (s) { s.className = 'status status--' + st[0]; s.textContent = st[1]; });
       $('.solari__subtext', rowEl).innerHTML = (info.stops ? '1 stop via ' + info.via[0] : 'Direct') + ' · from <b>' + money(d.ngn) + '</b>';
-      rowEl.setAttribute('aria-label', hhmm(r.time) + ' to ' + d.name + ', ' + (info.stops ? 'one stop via ' + info.via[0] : 'direct') + ', from ' + money(d.ngn) + ', ' + st[1] + '. Press Enter to load into your search.');
+      rowEl.setAttribute('aria-label', hhmm(r.time) + ' to ' + AP[d.code].city + ' (' + d.code + ')' + (d.name !== AP[d.code].city ? ' for ' + d.name : '') + ', ' + (info.stops ? 'one stop via ' + info.via[0] : 'direct') + ', sample fare from ' + money(d.ngn) + ', demo status ' + st[1] + '. Press Enter to load into your search.');
       rowEl.dataset.code = d.code;
       rowEl.dataset.name = d.name;
     });
@@ -965,98 +1117,188 @@
      ================================================================== */
   var resultsList = $('#resultsList');
   var currentFlights = [];
+  var FF = R.FARE_FAMILIES;
   var SLOTS = [23 * 60 + 5, 22 * 60 + 30, 14 * 60 + 10, 9 * 60 + 20, 1 * 60 + 45, 18 * 60 + 40, 11 * 60 + 55];
-  function buildFlights() {
-    var o = state.from, d = state.to;
-    var rnd = seeded(o + d + iso(state.depart) + state.cabin);
-    var base = baseFare(o, d) * CABIN_MULT[state.cabin] * (state.trip === 'oneway' ? 0.62 : 1);
-    var hubs = bestHubs(o, d);
-    var opts = [];
-    if (hasDirect(o, d)) opts.push({ stops: 0, via: [], mins: legMins(o, d), f: 1.16 });
-    var i = 0;
-    while (opts.length < (hasDirect(o, d) ? 3 : 3) && i < hubs.length) {
-      var h = hubs[i];
-      opts.push({ stops: 1, via: [h], mins: legMins(o, h) + legMins(h, d) + 85 + Math.round(rnd() * 26) * 5, f: 1.02 - i * 0.04 });
-      i++;
+
+  /* SAMPLE ITINERARY ENGINE. Builds placeholder schedules from airport coordinates and
+     time zones. Carriers, flight numbers, times and prices are sample data, not live. */
+  function legRequests(shift) {
+    shift = shift || 0;
+    var at = function (d) { return addDays(d, shift); };
+    if (state.trip === 'oneway') return [{ from: state.from, to: state.to, date: at(state.depart), label: 'Outbound' }];
+    if (state.trip === 'return') {
+      return [{ from: state.from, to: state.to, date: at(state.depart), label: 'Outbound' },
+        { from: state.to, to: state.from, date: at(state.ret), label: 'Return' }];
     }
+    return [{ from: state.from, to: state.to, date: at(state.depart), label: 'Flight 1' }].concat(state.legs.map(function (l, i) {
+      return { from: l.from, to: l.to, date: at(l.date), label: 'Flight ' + (i + 2) };
+    }));
+  }
+  function legOptions(req, share) {
+    var o = req.from, d = req.to;
+    if (!o || !d || o === d) return [];
+    var rnd = seeded(o + d + iso(req.date) + state.cabin);
+    var base = baseFare(o, d) * CABIN_MULT[state.cabin] * share * dateFactor(req.date);
+    var hubs = bestHubs(o, d);
+    var routes = [];
+    if (hasDirect(o, d)) routes.push({ via: [], f: 1.16 });
+    var i = 0;
+    while (routes.length < 3 && i < hubs.length) { routes.push({ via: [hubs[i]], f: 1.02 - i * 0.04 }); i++; }
     // a two-stop saver: the shortest sensible pair of connections
     var pair = null, bestK = Infinity, directK = km(AP[o], AP[d]);
     R.HUBS.forEach(function (a) {
       R.HUBS.forEach(function (b) {
         if (a === b || a === o || b === o || a === d || b === d) return;
         var k2 = km(AP[o], AP[a]) + km(AP[a], AP[b]) + km(AP[b], AP[d]);
-        if (k2 < bestK && km(AP[a], AP[b]) > 500 && opts.every(function (x) { return x.via[0] !== a || x.stops !== 1; })) { bestK = k2; pair = [a, b]; }
+        if (k2 < bestK && km(AP[a], AP[b]) > 500 && routes.every(function (x) { return x.via.length !== 1 || x.via[0] !== a; })) { bestK = k2; pair = [a, b]; }
       });
     });
-    if (pair && bestK < directK * 1.35) {
-      opts.push({ stops: 2, via: pair, mins: legMins(o, pair[0]) + legMins(pair[0], pair[1]) + legMins(pair[1], d) + 230 + Math.round(rnd() * 20) * 5, f: 0.86 });
-    } else if (hubs[i]) {
-      opts.push({ stops: 1, via: [hubs[i]], mins: legMins(o, hubs[i]) + legMins(hubs[i], d) + 240 + Math.round(rnd() * 12) * 5, f: 0.9 });
-    }
+    if (pair && bestK < directK * 1.35) routes.push({ via: pair, f: 0.86, slow: true });
+    else if (hubs[i]) routes.push({ via: [hubs[i]], f: 0.9, slow: true });
     var slots = SLOTS.slice().sort(function () { return rnd() - 0.5; });
-    var k = km(AP[o], AP[d]);
-    var flights = opts.slice(0, 4).map(function (x, n) {
-      var dep = slots[n];
-      var arrAbs = dep + x.mins + (AP[d].tz - AP[o].tz) * 60;
-      var perAdult = Math.round(base * x.f * (0.95 + rnd() * 0.1) / 1000) * 1000;
-      return {
-        id: n, stops: x.stops, via: x.via, mins: x.mins, dep: dep,
-        arr: ((arrAbs % 1440) + 1440) % 1440, plus: Math.floor(arrAbs / 1440),
-        perAdult: perAdult, total: Math.round(perAdult * paxFactor() / 1000) * 1000,
-        co2: Math.round(k * (1 + x.stops * 0.14) * 0.095)
-      };
+    return routes.slice(0, 4).map(function (rt, n) {
+      var path = [o].concat(rt.via, [d]);
+      var carrier = R.CARRIERS[n % R.CARRIERS.length];
+      var t = slots[n] - AP[o].tz * 60, t0 = t, segs = [], lays = [];
+      for (var k = 0; k < path.length - 1; k++) {
+        var a = path[k], b = path[k + 1], m = legMins(a, b);
+        segs.push({ from: a, to: b, dep: t, arr: t + m, mins: m, carrier: carrier, num: carrier.prefix + (100 + hash(a + b + iso(req.date) + n) % 880) });
+        t += m;
+        if (k < path.length - 2) {
+          var lay = rt.slow ? 150 + Math.round(rnd() * 18) * 5 : 75 + Math.round(rnd() * 20) * 5;
+          lays.push(lay);
+          t += lay;
+        }
+      }
+      return { label: req.label, date: req.date, from: o, to: d, segs: segs, lays: lays, stops: path.length - 2, mins: t - t0,
+        perAdult: Math.round(base * rt.f * (0.95 + rnd() * 0.1) / 1000) * 1000 };
     });
-    var prices = flights.map(function (f) { return f.total; }), times = flights.map(function (f) { return f.mins; });
+  }
+  // prices for every traveller type at a fare family multiplier
+  function priceFor(perAdult, mult) {
+    var a = Math.round(perAdult * mult / 1000) * 1000;
+    var c = Math.round(a * R.PAX_PRICE.children / 1000) * 1000;
+    var inf = Math.round(a * R.PAX_PRICE.infants / 1000) * 1000;
+    var p = state.pax;
+    return { adult: a, child: c, infant: inf, total: a * p.adults + c * p.children + inf * p.infants };
+  }
+  function buildItineraries(reqs) {
+    var share = LEG_SHARE[state.trip];
+    var per = reqs.map(function (r) { return legOptions(r, share); });
+    if (!per.length || per.some(function (a) { return !a.length; })) return [];
+    var count = Math.min(4, Math.max.apply(null, per.map(function (a) { return a.length; })));
+    var list = [];
+    for (var k = 0; k < count; k++) {
+      var legs = per.map(function (a) { return a[k % a.length]; });
+      var perAdult = legs.reduce(function (sum, l) { return sum + l.perAdult; }, 0);
+      list.push({ id: k, legs: legs, perAdult: perAdult, total: priceFor(perAdult, 1).total,
+        mins: legs.reduce(function (sum, l) { return sum + l.mins; }, 0),
+        stops: legs.reduce(function (sum, l) { return sum + l.stops; }, 0), tags: [], tier: 0 });
+    }
+    var prices = list.map(function (f) { return f.total; }), times = list.map(function (f) { return f.mins; });
     var pMin = Math.min.apply(null, prices), pMax = Math.max.apply(null, prices);
     var tMin = Math.min.apply(null, times), tMax = Math.max.apply(null, times);
-    var cMin = Math.min.apply(null, flights.map(function (f) { return f.co2; }));
-    flights.forEach(function (f) {
+    list.forEach(function (f) {
       f.score = 0.55 * (pMax === pMin ? 0 : (f.total - pMin) / (pMax - pMin)) + 0.45 * (tMax === tMin ? 0 : (f.mins - tMin) / (tMax - tMin));
-      f.tags = [];
     });
-    var best = flights.slice().sort(function (a, b) { return a.score - b.score; })[0];
-    best.tags.push('best');
-    flights.forEach(function (f) {
+    list.slice().sort(function (a, b) { return a.score - b.score; })[0].tags.push('best');
+    list.forEach(function (f) {
       if (f.total === pMin) f.tags.push('price');
       if (f.mins === tMin) f.tags.push('fast');
-      if (f.co2 === cMin) f.tags.push('co2');
     });
-    return flights;
+    return list;
   }
+
+  /* rendering */
   var TAGS = {
     best: ['tag--best', 'i-spark', 'Best balance'],
     price: ['tag--price', 'i-check', 'Lowest price'],
-    fast: ['tag--fast', 'i-plane', 'Fastest'],
-    co2: ['tag--co2', 'i-leaf', 'Lower CO₂']
+    fast: ['tag--fast', 'i-plane', 'Fastest']
   };
-  function flightHTML(f, n) {
-    var o = state.from, d = state.to;
-    var stopsText = f.stops === 0 ? 'Direct' : (f.stops === 1 ? '1 stop · ' : '2 stops · ') + f.via.join(', ');
-    var dots = f.via.map(function (v, i) { return '<i style="left:' + ((i + 1) / (f.via.length + 1) * 100).toFixed(1) + '%"></i>'; }).join('');
-    var tags = f.tags.map(function (t) { var x = TAGS[t]; return '<span class="tag ' + x[0] + '"><svg aria-hidden="true"><use href="#' + x[1] + '"/></svg>' + x[2] + '</span>'; }).join('');
-    var per = (state.trip === 'oneway' ? 'One way' : 'Return') + ' · ' + paxLabel();
-    var tiers = [
-      { name: 'Light', mult: 1, items: [[1, 'Personal item'], [1, '7 kg cabin bag'], [0, 'Checked bag'], [0, 'Date changes']] },
-      { name: 'Classic', mult: 1.16, items: [[1, '7 kg cabin bag'], [1, '23 kg checked bag'], [1, 'Standard seat choice'], [0, 'Free date changes']] },
-      { name: 'Flex', mult: 1.38, items: [[1, '2 × 23 kg checked bags'], [1, 'Any seat, free'], [1, 'Free date changes'], [1, 'Refundable, small fee']] }
+  function localAt(code, utcMin, baseDate) {
+    var m = utcMin + AP[code].tz * 60, off = Math.floor(m / 1440);
+    return { time: hhmm(m), date: addDays(baseDate, off), off: off };
+  }
+  function cash(ngn) { return '<span data-ngn="' + ngn + '">' + money(ngn) + '</span>'; }
+  function nextDay(n) { return n > 0 ? '<sup title="Arrives ' + (n === 1 ? 'the next day' : n + ' days later') + '">+' + n + '</sup><span class="sr-only"> (+' + n + ' day)</span>' : ''; }
+  function carrierNames(it) {
+    var seen = [];
+    it.legs.forEach(function (l) { l.segs.forEach(function (sg) { if (seen.indexOf(sg.carrier) < 0) seen.push(sg.carrier); }); });
+    return seen.length === 1 ? seen[0].name : 'Demo carriers ' + seen.map(function (c) { return c.prefix; }).join(' + ');
+  }
+  function perText(it) { return tripName() + (state.trip === 'multi' ? ' (' + it.legs.length + ' flights)' : '') + ' · ' + paxLabel(); }
+  function resultLegHTML(l) {
+    var dep = localAt(l.from, l.segs[0].dep, l.date), arr = localAt(l.to, l.segs[l.segs.length - 1].arr, l.date);
+    var via = l.segs.slice(0, -1).map(function (sg) { return sg.to; });
+    var stopsText = l.stops === 0 ? 'Direct' : (l.stops === 1 ? '1 stop · ' : l.stops + ' stops · ') + via.join(', ');
+    var dots = via.map(function (v, i) { return '<i style="left:' + ((i + 1) / (via.length + 1) * 100).toFixed(1) + '%"></i>'; }).join('');
+    return '<div class="flight__leg"><span class="flight__leglabel">' + l.label + ' · ' + nice(l.date) + '</span><div class="flight__times">' +
+      '<div class="flight__t"><b>' + dep.time + '</b><span>' + l.from + '</span></div>' +
+      '<div class="flight__path"><div class="flight__dur">' + dur(l.mins) + '</div><div class="flight__line" aria-hidden="true">' + dots + '<svg><use href="#i-plane"/></svg></div><div class="flight__stops' + (l.stops ? '' : ' is-direct') + '">' + stopsText + '</div></div>' +
+      '<div class="flight__t flight__t--arr"><b>' + arr.time + nextDay(arr.off) + '</b><span>' + l.to + '</span></div></div></div>';
+  }
+  function airportText(code) { var a = AP[code]; return a.name + ', ' + a.city + ' (' + code + ')'; }
+  function legDetailHTML(l) {
+    var html = '<section class="leg"><header class="leg__head"><b>' + l.label + ' · ' + nice(l.date) + '</b><span>' +
+      AP[l.from].city + ' (' + l.from + ') to ' + AP[l.to].city + ' (' + l.to + ') · total journey ' + dur(l.mins) + ' · ' +
+      (l.stops ? l.stops + (l.stops === 1 ? ' stop' : ' stops') : 'direct') + '</span></header><ol class="leg__segs">';
+    l.segs.forEach(function (sg, i) {
+      var dp = localAt(sg.from, sg.dep, l.date), ar = localAt(sg.to, sg.arr, l.date);
+      html += '<li class="hop"><p class="hop__carrier"><b>' + sg.carrier.name + ' · flight ' + sg.num + '</b><span>' + state.cabin + ' · flight time ' + dur(sg.mins) + '</span></p>' +
+        '<p class="hop__row"><span class="hop__time">' + dp.time + '</span><span class="hop__place"><b>Departs ' + nice(dp.date) + '</b> ' + airportText(sg.from) + '</span></p>' +
+        '<p class="hop__row"><span class="hop__time">' + ar.time + nextDay(ar.off - dp.off) + '</span><span class="hop__place"><b>Arrives ' + nice(ar.date) + '</b> ' + airportText(sg.to) + '</span></p></li>';
+      if (i < l.lays.length) html += '<li class="lay">Layover in ' + AP[sg.to].city + ' (' + sg.to + ') · ' + dur(l.lays[i]) + '</li>';
+    });
+    return html + '</ol></section>';
+  }
+  function fareRulesHTML(ff) {
+    var b = ff.bags;
+    var items = [
+      [b.personal, 'Personal item that fits under the seat: included'],
+      [b.cabin, b.cabin ? 'Cabin bag up to 7 kg: included' : 'Cabin bag: not included'],
+      [b.checked > 0, b.checked ? b.checked + ' checked bag' + (b.checked > 1 ? 's' : '') + ' up to 23 kg each: included' : 'Checked bag: not included'],
+      [ff.change.allowed, !ff.change.allowed ? 'Changes: not allowed'
+        : ff.change.feeNgn ? 'Changes: ' + cash(ff.change.feeNgn) + ' fee per traveller per flight, plus any fare difference'
+          : 'Changes: no change fee, but you pay any fare difference'],
+      [ff.refund.allowed, ff.refund.allowed ? 'Refund: allowed before departure, minus ' + cash(ff.refund.deductionNgn) + ' per traveller' : 'Refund: not refundable']
     ];
-    var fares = tiers.map(function (t, i) {
-      var price = Math.round(f.total * t.mult / 1000) * 1000;
-      return '<div class="fare' + (i === 1 ? ' fare--pick' : '') + '"><div class="fare__head"><span class="fare__name">' + t.name + '</span><span class="fare__price" data-ngn="' + price + '">' + money(price) + '</span></div><ul>' +
-        t.items.map(function (it) { return '<li' + (it[0] ? '' : ' class="is-no"') + '><svg aria-hidden="true"><use href="#' + (it[0] ? 'i-check' : 'i-close') + '"/></svg>' + it[1] + '</li>'; }).join('') +
-        '</ul><button type="button" class="btn ' + (i === 1 ? 'btn--primary' : 'btn--paper') + ' btn--sm btn--block" data-tier="' + t.name + '" data-price="' + price + '">Choose ' + t.name + '</button></div>';
+    return items.map(function (it) {
+      return '<li' + (it[0] ? '' : ' class="is-no"') + '><svg aria-hidden="true"><use href="#' + (it[0] ? 'i-check' : 'i-close') + '"/></svg><span>' + it[1] + '</span></li>';
     }).join('');
-    return '<article class="flight" data-id="' + f.id + '">' +
+  }
+  function breakdownHTML(it) {
+    var ff = FF[it.tier], pr = priceFor(it.perAdult, ff.mult), p = state.pax;
+    function row(label, count, each) {
+      if (!count) return '';
+      var tax = Math.round(each * R.TAX_SHARE / 1000) * 1000;
+      return '<p class="pb__row"><span>' + label + ' × ' + count + '</span><span>' + cash(each) + ' each <small>fare ' + cash(each - tax) + ' + estimated taxes and fees ' + cash(tax) + '</small></span></p>';
+    }
+    return '<div class="price-break"><p class="pb__title">' + ff.name + ' fare · ' + state.cabin + ' · ' + tripName() + (state.trip === 'multi' ? ' (' + it.legs.length + ' flights)' : '') + '</p>' +
+      row('Adult', p.adults, pr.adult) + row('Child, 2 to 11', p.children, pr.child) + row('Infant on lap', p.infants, pr.infant) +
+      '<p class="pb__row pb__total"><span>Total for ' + paxLabel() + '</span><span>' + cash(pr.total) + '</span></p>' +
+      '<p class="pb__note">Every price already includes the estimated taxes and fees shown. Carriers, flight numbers, schedules, fare rules and prices here are sample data, not live fares or real airline policies.</p></div>';
+  }
+  function flightHTML(it) {
+    var tags = it.tags.map(function (t) { var x = TAGS[t]; return '<span class="tag ' + x[0] + '"><svg aria-hidden="true"><use href="#' + x[1] + '"/></svg>' + x[2] + '</span>'; }).join('');
+    var pr = priceFor(it.perAdult, FF[it.tier].mult);
+    var fares = FF.map(function (ff, i) {
+      var p = priceFor(it.perAdult, ff.mult), pick = i === it.tier;
+      return '<div class="fare' + (pick ? ' fare--pick' : '') + '"><div class="fare__head"><span class="fare__name">' + ff.name + '</span><span class="fare__price" data-ngn="' + p.total + '">' + money(p.total) + '</span></div>' +
+        '<p class="fare__per">Total for ' + paxLabel() + '</p><ul>' + fareRulesHTML(ff) + '</ul>' +
+        '<button type="button" class="btn ' + (pick ? 'btn--primary' : 'btn--paper') + ' btn--sm btn--block" data-tier="' + i + '">Choose ' + ff.name + '</button></div>';
+    }).join('');
+    return '<article class="flight" data-id="' + it.id + '">' +
       '<div class="flight__main"><div class="flight__info">' +
-      '<div class="flight__top"><span class="flight__name"><span class="flight__tail"><svg aria-hidden="true"><use href="#i-plane"/></svg></span>Option ' + String(n + 1).padStart(2, '0') + '</span>' + tags + '</div>' +
-      '<div class="flight__times">' +
-      '<div class="flight__t"><b>' + hhmm(f.dep) + '</b><span>' + o + '</span></div>' +
-      '<div class="flight__path"><div class="flight__dur">' + dur(f.mins) + '</div><div class="flight__line" aria-hidden="true">' + dots + '<svg><use href="#i-plane"/></svg></div><div class="flight__stops' + (f.stops ? '' : ' is-direct') + '">' + stopsText + '</div></div>' +
-      '<div class="flight__t flight__t--arr"><b>' + hhmm(f.arr) + (f.plus > 0 ? '<sup>+' + f.plus + '</sup>' : '') + '</b><span>' + d + '</span></div>' +
-      '</div></div>' +
-      '<div class="flight__price"><div><span class="flight__amount" data-ngn="' + f.total + '">' + money(f.total) + '</span><span class="flight__per">' + per + '</span></div>' +
-      '<button type="button" class="flight__btn" aria-expanded="false" aria-controls="fares-' + f.id + '">View fares <svg class="ico ico--sm" aria-hidden="true"><use href="#i-chev"/></svg></button></div>' +
-      '</div><div class="fares" id="fares-' + f.id + '" hidden>' + fares + '</div></article>';
+      '<div class="flight__top"><span class="flight__name"><span class="flight__tail"><svg aria-hidden="true"><use href="#i-plane"/></svg></span>' + carrierNames(it) + '</span><span class="tag tag--sample">Sample</span>' + tags + '</div>' +
+      it.legs.map(resultLegHTML).join('') + '</div>' +
+      '<div class="flight__price"><div><span class="flight__amount" data-ngn="' + pr.total + '">' + money(pr.total) + '</span><span class="flight__per">' + perText(it) + '</span><span class="flight__per flight__fare">' + FF[it.tier].name + ' fare, taxes included</span></div>' +
+      '<button type="button" class="flight__btn" aria-expanded="false" aria-controls="more-' + it.id + '">Details &amp; fares <svg class="ico ico--sm" aria-hidden="true"><use href="#i-chev"/></svg></button></div>' +
+      '</div><div class="flight__more" id="more-' + it.id + '" hidden>' +
+      '<div class="trip-detail">' + it.legs.map(legDetailHTML).join('') + '</div>' +
+      '<div class="fares">' + fares + '</div><div class="pb-wrap">' + breakdownHTML(it) + '</div></div></article>';
+  }
+  function emptyHTML(title, body, action) {
+    return '<div class="results__empty" role="status"><b>' + title + '</b>' + body + (action || '') + '</div>';
   }
   var SORTS = {
     best: function (a, b) { return a.score - b.score; },
@@ -1065,15 +1307,30 @@
     stops: function (a, b) { return a.stops - b.stops || a.mins - b.mins; }
   };
   function renderResults() {
-    currentFlights = buildFlights();
-    var shown = currentFlights.slice().sort(SORTS[state.sort]);
-    var note = '';
-    if (state.direct) {
-      var direct = shown.filter(function (f) { return f.stops === 0; });
-      if (direct.length) shown = direct;
-      else note = '<p class="search__error" style="margin:0">No direct flights on this route. Showing the best options with stops.</p>';
+    var errs = validateSearch();
+    showValidation(errs);
+    if (errs.length) {
+      currentFlights = [];
+      resultsList.innerHTML = emptyHTML('No results for this search yet',
+        '<ul>' + errs.map(function (e) { return '<li>' + e.msg + '</li>'; }).join('') + '</ul><p>Fix these in the search form to see sample itineraries.</p>',
+        '<a class="btn btn--paper btn--sm" href="#search">Edit search</a>');
+      return;
     }
-    resultsList.innerHTML = note + shown.map(flightHTML).join('');
+    currentFlights = buildItineraries(legRequests(0));
+    if (!currentFlights.length) {
+      resultsList.innerHTML = emptyHTML('No itineraries found', '<p>There are no sample itineraries for ' + routeShort() + '. Try different airports or dates.</p>');
+      return;
+    }
+    var shown = currentFlights.slice().sort(SORTS[state.sort]);
+    if (state.direct) {
+      shown = shown.filter(function (it) { return it.stops === 0; });
+      if (!shown.length) {
+        resultsList.innerHTML = emptyHTML('No direct itineraries', '<p>None of the sample itineraries for ' + routeShort() + ' are direct on every flight.</p>',
+          '<button type="button" class="btn btn--paper btn--sm" data-action="allow-stops">Show itineraries with stops</button>');
+        return;
+      }
+    }
+    resultsList.innerHTML = shown.map(flightHTML).join('');
   }
   function sortResults(kind) {
     state.sort = kind;
@@ -1112,16 +1369,32 @@
       panel.hidden = !open;
       return;
     }
+    if (e.target.closest('[data-action="allow-stops"]')) {
+      $('#directOnly').checked = false;
+      state.direct = false;
+      renderResults();
+      return;
+    }
     var pick = e.target.closest('[data-tier]');
     if (pick) {
       var card = pick.closest('.flight');
+      var it = currentFlights.filter(function (f) { return String(f.id) === card.dataset.id; })[0];
+      if (!it) return;
+      it.tier = +pick.dataset.tier;
+      var ff = FF[it.tier], pr = priceFor(it.perAdult, ff.mult);
       $$('.fare', card).forEach(function (x) { x.classList.toggle('fare--pick', x.contains(pick)); });
       $$('.fare .btn', card).forEach(function (x) { x.className = 'btn btn--sm btn--block ' + (x === pick ? 'btn--primary' : 'btn--paper'); });
-      toast(pick.dataset.tier + ' fare chosen: ' + money(+pick.dataset.price) + '. This demo stops before checkout.', 'i-check');
+      var amount = $('.flight__amount', card);
+      amount.dataset.ngn = pr.total;
+      amount.textContent = money(pr.total);
+      $('.flight__fare', card).textContent = ff.name + ' fare, taxes included';
+      $('.pb-wrap', card).innerHTML = breakdownHTML(it);
+      toast(ff.name + ' fare chosen: ' + money(pr.total) + ' for ' + paxLabel() + '. This demo stops before checkout.', 'i-check');
     }
   });
   $('#trackPrice').addEventListener('change', function () {
-    toast(this.checked ? 'Price tracking is on for ' + state.from + ' → ' + state.to + '.' : 'Price tracking is off.', 'i-bell');
+    this.checked = false;
+    toast('Price alerts aren’t available yet. Nothing has been set up for ' + routeShort() + '.', 'i-bell');
   });
 
   /* ==================================================================
@@ -1142,9 +1415,132 @@
     field.classList.remove('is-error');
     newsForm.classList.add('is-done');
     msg.className = 'news__msg is-ok';
-    msg.textContent = 'You are on the list. Look out for the first fare drop from ROAM.';
+    msg.textContent = 'Thanks. Sign-up isn’t connected yet, so your address wasn’t sent or stored.';
   });
   $('#newsEmail').addEventListener('input', function () { $('.news__field', newsForm).classList.remove('is-error'); });
+
+  /* ==================================================================
+     INFO SHEETS: help, policies and demo notices. These describe what this
+     demo actually does; they don't invent company details or policies.
+     ================================================================== */
+  var CLOSE_ONLY = [];
+  var SHEETS = {
+    'help-centre': {
+      eyebrow: 'Help', title: 'Help centre',
+      body: '<p>ROAM is a demo of flight search. Everything you can try on this page runs in your browser.</p><ul>' +
+        '<li><b>Search:</b> choose Round trip, One way or Multi-city (up to 5 flights), then pick airports, dates, travellers and cabin.</li>' +
+        '<li><b>Results:</b> open “Details &amp; fares” on any result to see every flight, layover, baggage allowance and fare rule.</li>' +
+        '<li><b>Flexible dates:</b> the calendar shows the cheapest sample fare for each day. Tap a day to move your trip.</li>' +
+        '<li><b>Currency:</b> switch between NGN, USD, GBP and EUR in the navigation. Conversions use fixed indicative rates.</li></ul>' +
+        '<p>All flights, schedules, fares and statuses are sample data. ROAM doesn’t sell tickets yet, so for help with an existing booking, contact the airline or agent you booked with.</p>',
+      actions: [{ label: 'Search flights', href: '#search', primary: true }]
+    },
+    'booking-support': {
+      eyebrow: 'Help', title: 'Booking support',
+      body: '<p>ROAM can’t take bookings yet, so there are no ROAM bookings to support.</p><p>If you booked a flight somewhere else, the airline or travel agent you booked with can help with it.</p>',
+      actions: CLOSE_ONLY
+    },
+    refunds: {
+      eyebrow: 'Help', title: 'Refunds and changes',
+      body: '<p>There are no ROAM bookings to change or refund yet.</p><p>To compare what fares would allow, open “Details &amp; fares” on any result. Each sample fare family lists its change fee, whether you pay a fare difference, whether it’s refundable and what is deducted.</p><p>These are sample rules for the demo. On a real booking, the airline’s own fare rules apply.</p>',
+      actions: [{ label: 'See flight results', href: '#results', primary: true }]
+    },
+    baggage: {
+      eyebrow: 'Help', title: 'Baggage guide',
+      body: function () {
+        return '<p>Sample allowances used in this demo, per traveller:</p><ul>' + FF.map(function (ff) {
+          var b = ff.bags, parts = ['personal item'];
+          if (b.cabin) parts.push('7 kg cabin bag');
+          if (b.checked) parts.push(b.checked + ' checked bag' + (b.checked > 1 ? 's' : '') + ' up to 23 kg' + (b.checked > 1 ? ' each' : ''));
+          return '<li><b>' + ff.name + ':</b> ' + parts.join(', ') + (b.cabin || b.checked ? '' : ' only') + '.</li>';
+        }).join('') + '</ul><p>Real allowances are set by each airline and can differ by route and cabin.</p>';
+      },
+      actions: CLOSE_ONLY
+    },
+    about: {
+      eyebrow: 'Company', title: 'About ROAM',
+      body: '<p>ROAM is a flight search prototype. It shows how searching, comparing fares across dates and keeping trips together could work.</p><p>All flights, carriers, schedules, fares and flight statuses on this site are sample data. Photos and video are credited in the footer.</p>',
+      actions: CLOSE_ONLY
+    },
+    careers: { eyebrow: 'Company', title: 'Careers', body: '<p>There are no job listings on this site.</p>', actions: CLOSE_ONLY },
+    press: { eyebrow: 'Company', title: 'Press', body: '<p>There are no press materials on this site.</p>', actions: CLOSE_ONLY },
+    contact: {
+      eyebrow: 'Company', title: 'Contact',
+      body: '<p>This demo doesn’t list a contact channel. The search, forms and sign-in on this page don’t send anything to ROAM.</p>',
+      actions: CLOSE_ONLY
+    },
+    terms: {
+      eyebrow: 'Legal', title: 'Terms of use',
+      body: '<p>ROAM is a demonstration. It doesn’t sell tickets, take payments or create accounts, and no terms of use have been published for it.</p><p>Flights, schedules, fares and statuses shown here are sample data. They aren’t offers you can buy.</p><p>The hero video and photographs are used under their licences, credited in the footer.</p>',
+      actions: CLOSE_ONLY
+    },
+    privacy: {
+      eyebrow: 'Legal', title: 'Privacy',
+      body: '<p>What this demo does with information, based on how the page is built:</p><ul>' +
+        '<li>Searches, dates and traveller numbers stay in your browser. They aren’t sent anywhere.</li>' +
+        '<li>Your currency choice is saved in this browser’s local storage so it’s remembered next time.</li>' +
+        '<li>The email sign-up isn’t connected. Addresses you type aren’t sent or stored.</li>' +
+        '<li>Fonts load from Google Fonts, so your browser contacts Google’s servers when the page opens.</li></ul>' +
+        '<p>No privacy policy for a live service has been published yet.</p>',
+      actions: CLOSE_ONLY
+    },
+    'sign-in': {
+      eyebrow: 'My trips', title: 'Sign in isn’t available yet',
+      body: '<p>Accounts aren’t available in this demo, so there’s nothing to sign in to yet.</p><p>The My trips section shows a preview of what signed-in travellers will get.</p>',
+      actions: [{ label: 'Preview My trips', href: '#trips', primary: true }]
+    },
+    'my-trips': {
+      eyebrow: 'My trips', title: 'My trips is a preview',
+      body: '<p>My trips isn’t working yet. The phone on this page is a mock-up of planned features:</p><ul>' +
+        '<li>Gate and delay alerts: not active</li><li>Boarding passes offline: not active</li>' +
+        '<li>Saved traveller details: not active</li><li>Itinerary sharing: not active</li></ul>' +
+        '<p>This site doesn’t store bookings, alerts or traveller details.</p>',
+      actions: [{ label: 'Search flights', href: '#search', primary: true }]
+    },
+    'manage-booking': {
+      eyebrow: 'My trips', title: 'Manage a booking',
+      body: '<p>Bookings can’t be made on ROAM yet, so there’s no booking to manage.</p><p>If you booked elsewhere, manage it with that airline or travel agent.</p>',
+      actions: CLOSE_ONLY
+    }
+  };
+  var sheet = $('#sheet');
+  function openSheet(key) {
+    var c = SHEETS[key];
+    if (!c) return false;
+    if (!menu.hidden) closeMenu();
+    closeAllPopovers();
+    $('#sheetEyebrow').textContent = c.eyebrow;
+    $('#sheetTitle').textContent = c.title;
+    $('#sheetBody').innerHTML = typeof c.body === 'function' ? c.body() : c.body;
+    $('#sheetActions').innerHTML = c.actions.map(function (a) {
+      return '<a class="btn ' + (a.primary ? 'btn--primary' : 'btn--paper') + ' btn--sm" href="' + a.href + '" data-sheet-go>' + a.label + '</a>';
+    }).join('') + '<button type="button" class="btn btn--paper btn--sm" data-sheet-close>Close</button>';
+    if (typeof sheet.showModal === 'function') { if (!sheet.open) sheet.showModal(); }
+    else sheet.setAttribute('open', '');
+    return true;
+  }
+  function closeSheet() {
+    if (typeof sheet.close === 'function' && sheet.open) sheet.close();
+    else { sheet.removeAttribute('open'); clearSheetHash(); }
+  }
+  function clearSheetHash() {
+    if (SHEETS[location.hash.slice(1)]) history.replaceState(null, '', location.pathname + location.search);
+  }
+  sheet.addEventListener('close', clearSheetHash);
+  sheet.addEventListener('click', function (e) {
+    if (e.target === sheet || e.target.closest('[data-sheet-close]') || e.target.closest('#sheetClose')) closeSheet();
+    else if (e.target.closest('[data-sheet-go]')) closeSheet();
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (!a || a.closest('#sheet')) return;
+    var key = a.getAttribute('href').slice(1);
+    if (!SHEETS[key]) return;
+    e.preventDefault();
+    if (openSheet(key)) history.replaceState(null, '', '#' + key);
+  });
+  function sheetFromHash() { var k = location.hash.slice(1); if (SHEETS[k]) openSheet(k); }
+  window.addEventListener('hashchange', sheetFromHash);
 
   /* ==================================================================
      REVEALS
@@ -1202,10 +1598,6 @@
      ================================================================== */
   $('#departInput').min = iso(today);
   $('#returnInput').min = iso(addDays(today, 1));
-  $('#leg2Date').min = iso(today);
-  var leg2 = addDays(state.depart, 4);
-  $('#leg2Date').value = iso(leg2);
-  $('#leg2Text').textContent = nice(leg2);
 
   curLabel.textContent = state.currency;
   $$('li', curMenu).forEach(function (li) { li.setAttribute('aria-selected', String(li.dataset.cur === state.currency)); });
@@ -1233,6 +1625,8 @@
   // hero opening: roll the board while the footage fades up
   setTimeout(function () { heroFlap.set(R.VIEWS[0].city); }, reduceMotion ? 0 : 700);
   scheduleView();
+
+  sheetFromHash();
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   window.addEventListener('load', layout);
