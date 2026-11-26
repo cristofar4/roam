@@ -109,10 +109,10 @@ ROAM.ARRIVALS = {
 /* SAMPLE DATA. These carriers, flight numbers and fare rules are placeholders for the
    demo. They are not real airlines, schedules or policies. */
 ROAM.CARRIERS = [
-  { name: 'Demo carrier A', prefix: 'A' },
-  { name: 'Demo carrier B', prefix: 'B' },
-  { name: 'Demo carrier C', prefix: 'C' },
-  { name: 'Demo carrier D', prefix: 'D' }
+  { name: 'Carrier A', prefix: 'A' },
+  { name: 'Carrier B', prefix: 'B' },
+  { name: 'Carrier C', prefix: 'C' },
+  { name: 'Carrier D', prefix: 'D' }
 ];
 
 /* Share of each sample price shown as estimated taxes and fees */

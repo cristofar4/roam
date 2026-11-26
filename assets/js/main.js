@@ -1236,7 +1236,7 @@
   function carrierNames(it) {
     var seen = [];
     it.legs.forEach(function (l) { l.segs.forEach(function (sg) { if (seen.indexOf(sg.carrier) < 0) seen.push(sg.carrier); }); });
-    return seen.length === 1 ? seen[0].name : 'Demo carriers ' + seen.map(function (c) { return c.prefix; }).join(' + ');
+    return seen.length === 1 ? seen[0].name : 'Carriers ' + seen.map(function (c) { return c.prefix; }).join(' + ');
   }
   function perText(it) { return tripName() + (state.trip === 'multi' ? ' (' + it.legs.length + ' flights)' : '') + ' · ' + paxLabel(); }
   function resultLegHTML(l) {

@@ -109,7 +109,7 @@ assets/video/          hero video loops (WebM + MP4) and poster frames
 
 Everything below is clearly labelled on the page:
 
-- **Flights and fares:** carriers ("Demo carrier A" to "D"), flight numbers,
+- **Flights and fares:** carriers ("Carrier A" to "D", each tagged "Sample"), flight numbers,
   schedules, prices and fare-family rules are generated sample data in
   `assets/js/data.js` and `assets/js/main.js`. They are not real airlines, live
   availability or airline policies.
