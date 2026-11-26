@@ -138,17 +138,8 @@
 
 <main id="top">
 
-  <!-- ============ HERO: real footage from a window seat, descending into the clouds ============ -->
+  <!-- ============ HERO: real footage of a jet taking off and climbing into the clouds ============ -->
   <section class="hero" id="hero" aria-labelledby="heroTitle">
-    <div class="hero__media" aria-hidden="true">
-      <video class="hero__video" id="heroVideo" muted loop playsinline autoplay preload="metadata" disablepictureinpicture
-        poster="assets/video/hero-poster.webp"
-        data-src-wide="assets/video/hero-1600"
-        data-src-mid="assets/video/hero-720"
-        data-src-tall="assets/video/hero-portrait"
-        data-poster-tall="assets/video/hero-poster-portrait.webp">
-      </video>
-    </div>
     <div class="hero__scrim" aria-hidden="true"></div>
 
     <div class="wrap hero__grid">
@@ -168,10 +159,18 @@
       </div>
 
       <div class="hero__flight">
-        <div class="hero__slot" id="flightSlot"></div>
+        <div class="hero__slot" id="flightSlot">
+          <div class="hero__media" aria-hidden="true">
+            <video class="hero__video" id="heroVideo" muted loop playsinline autoplay preload="metadata" disablepictureinpicture
+              poster="assets/video/hero-poster.webp"
+              data-src-wide="assets/video/hero-1600"
+              data-src-mid="assets/video/hero-720"
+              data-still="assets/video/hero-still.webp"></video>
+          </div>
+        </div>
         <aside class="hud" id="hud" aria-label="Featured flight">
           <div class="hud__top">
-            <span class="hud__live"><i></i><span id="hudPhase">Cruising to</span></span>
+            <span class="hud__live"><i></i><span id="hudPhase">Taking off for</span></span>
             <span class="hud__ctrls">
               <button class="hud__next" id="heroPlay" type="button" aria-pressed="false" aria-label="Pause the background video"><svg class="ico ico--sm"><use href="#i-pause"/></svg></button>
               <button class="hud__next" id="hudNext" type="button" aria-label="Show another destination"><svg class="ico ico--sm"><use href="#i-swapdate"/></svg></button>
@@ -190,8 +189,8 @@
             <span id="hudTo">CPT</span>
           </div>
           <dl class="hud__stats">
-            <div><dt>Altitude</dt><dd id="hudAlt">37,000 ft</dd></div>
-            <div><dt>Speed</dt><dd id="hudSpd">862 km/h</dd></div>
+            <div><dt>Altitude</dt><dd id="hudAlt">0 ft</dd></div>
+            <div><dt>Speed</dt><dd id="hudSpd">260 km/h</dd></div>
             <div><dt>Fares from</dt><dd id="hudPrice" data-ngn="985000">₦985,000</dd></div>
           </dl>
         </aside>
@@ -567,7 +566,7 @@
     </div>
     <div class="foot__mark" aria-hidden="true">ROAM<svg><use href="#i-plane"/></svg></div>
     <div class="foot__bottom">
-      <span>© 2026 ROAM. Fares shown are samples for illustration. Hero video: <a href="https://commons.wikimedia.org/wiki/File:Delta_A220_Sunset.webm" target="_blank" rel="noopener">“Delta A220 Sunset”</a> by Sea Cow, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, trimmed, looped and colour graded.</span>
+      <span>© 2026 ROAM. Fares shown are samples for illustration. Hero video: adapted from <a href="https://commons.wikimedia.org/wiki/File:Plane_Spotting_China_Eastern_airlines_cargo_CK-262_B777-200ER_Takeoff.webm" target="_blank" rel="noopener">“Plane Spotting China Eastern airlines cargo CK-262 B777-200ER Takeoff”</a> by small Jia, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, trimmed, retimed, colour graded, with a cloud dissolve added.</span>
       <nav aria-label="Legal"><a href="#help">Help</a><a href="#help">Booking support</a><a href="#help">Terms</a><a href="#help">Privacy</a></nav>
     </div>
   </div>

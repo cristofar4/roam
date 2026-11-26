@@ -386,12 +386,9 @@
   var saveData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   var userPaused = reduceMotion || saveData;
   function pickSource() {
-    var tall = window.matchMedia('(max-aspect-ratio: 4/5)').matches;
     var px = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
     var ext = video.canPlayType('video/webm; codecs="vp9"') ? '.webm' : '.mp4';
-    var src = (tall ? video.dataset.srcTall : (px > 1100 ? video.dataset.srcWide : video.dataset.srcMid)) + ext;
-    video.classList.toggle('is-tall', tall);
-    video.poster = tall ? video.dataset.posterTall : 'assets/video/hero-poster.webp';
+    var src = (px > 1100 ? video.dataset.srcWide : video.dataset.srcMid) + ext;
     if (video.getAttribute('src') !== src) {
       var t = video.currentTime || 0;
       video.setAttribute('src', src);
@@ -414,7 +411,7 @@
     if (video.paused) { userPaused = false; if (!video.getAttribute('src')) pickSource(); playVideo(); }
     else { userPaused = true; video.pause(); }
   });
-  if (userPaused) { video.removeAttribute('autoplay'); video.preload = saveData ? 'none' : 'metadata'; setPlaying(false); }
+  if (userPaused) { video.removeAttribute('autoplay'); video.preload = saveData ? 'none' : 'metadata'; video.poster = video.dataset.still; setPlaying(false); }
   if (!saveData) pickSource();
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) {
@@ -423,17 +420,17 @@
     }, { threshold: 0.05 }).observe(hero);
   }
 
-  /* instruments follow the footage: cruise, then a descent into the cloud */
+  /* instruments follow the footage: take-off roll, lift-off, then the climb into cloud */
   var phaseEl = $('#hudPhase');
   function syncInstruments() {
-    var d = video.duration || 29.6;
+    var d = video.duration || 20;
     var p = Math.min(1, (video.currentTime || 0) / d);
-    var descent = Math.max(0, (p - 0.3) / 0.7);
-    var alt = Math.round((37000 - descent * 25000 + (Math.random() - 0.5) * 40) / 10) * 10;
-    var spd = Math.round(862 - descent * 270 + (Math.random() - 0.5) * 6);
-    $('#hudAlt').textContent = alt.toLocaleString('en') + ' ft';
+    var air = Math.max(0, (p - 0.1) / 0.9);
+    var alt = p < 0.1 ? 0 : Math.round((air * 2400 + (Math.random() - 0.5) * 20) / 10) * 10;
+    var spd = p < 0.1 ? Math.round(250 + (p / 0.1) * 40) : Math.round(295 + air * 75 + (Math.random() - 0.5) * 4);
+    $('#hudAlt').textContent = Math.max(0, alt).toLocaleString('en') + ' ft';
     $('#hudSpd').textContent = spd + ' km/h';
-    phaseEl.textContent = descent > 0.12 ? 'Descending into' : 'Cruising to';
+    phaseEl.textContent = p < 0.1 ? 'Taking off for' : 'Climbing to';
   }
   video.addEventListener('timeupdate', syncInstruments);
 

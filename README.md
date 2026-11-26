@@ -1,9 +1,9 @@
 # ROAM
 
-A flight booking landing page built around the feeling of a window seat: the
-hero is real footage from seat 14A as the plane descends into the clouds at
-sunset, the search box is a boarding pass, and destinations, fares and menus
-are shown on split-flap departure boards.
+A flight booking landing page built around the thrill of departure: the hero is
+real footage of a jet rolling down the runway, lifting off and climbing into the
+clouds, the search box is a boarding pass, and destinations, fares and menus are
+shown on split-flap departure boards.
 
 Plain HTML, CSS and JavaScript. There's no build step and no dependencies.
 
@@ -22,7 +22,7 @@ Then visit http://localhost:8000.
 | Section | What it does |
 | --- | --- |
 | **Navbar** | A floating boarding pass with perforated notches between its stubs. A small jet flies between links on hover, drawing a dashed contrail, and follows the section you're reading. It also has a split-flap world clock (LOS, LHR, DXB, JFK, CPT), a currency switcher and a route-line scroll progress bar. On phones the menu opens as a departures board. |
-| **Hero** | Full-bleed real video shot from a window seat: the wing cuts through a golden-hour sky, the plane descends into the cloud, then the loop crossfades back out above it. A flight card shows the destination, and its altitude and speed fall in step with the footage while the label switches from "Cruising to" to "Descending into". The split-flap headline flips to a new city every few seconds. **Surprise me** picks one and loads it into the search, and the card has pause and next buttons. |
+| **Hero** | Real video of a Boeing 777 taking off at dusk: it emerges from mist on the runway, rotates, lifts off and climbs away until the cloud swallows it, then the loop starts again. On desktop the footage fills the hero; on phones and tablets it becomes an edge-to-edge film strip under the buttons so the whole plane stays in view. A flight card shows the destination, and its altitude and speed follow the footage ("Taking off for", then "Climbing to"). The split-flap headline flips to a new city every few seconds. **Surprise me** picks one and loads it into the search, and the card has pause and next buttons. |
 | **Search** | A boarding-pass form with round trip, one way and multi-city options. It has airport autocomplete (keyboard friendly), swap, native date pickers, traveller counters and cabin class. The stub mirrors your route and date. |
 | **Flexible dates** | A seven-day fare calendar that marks the lowest day and tells you how much you'd save. Tap a day to move your trip. |
 | **Destinations** | Four tabbed collections in a bento grid. Each card has a postage-stamp price and a postmark, and **Find flights** loads that city into the search. |
@@ -50,27 +50,29 @@ assets/video/          hero video loops (WebM + MP4) and poster frames
 
 - Works from 360px phones up to wide desktops with no horizontal scrolling.
 - Respects `prefers-reduced-motion`: flips and transitions become instant and the
-  hero video starts paused on its poster frame. Data-saver connections get the
-  poster only, until the viewer presses play.
-- The hero video comes in three sizes (1600px desktop, 720p tablet, a portrait crop
-  for phones) in WebM (VP9) with MP4 (H.264) as the fallback, picked by screen
-  shape and browser support. It pauses itself when scrolled out of view.
+  hero video starts paused on a still of the climb. Data-saver connections get the
+  still only, until the viewer presses play.
+- The hero video comes in two sizes (1600px and 720p) in WebM (VP9) with MP4 (H.264)
+  as the fallback, picked by screen size and browser support. It pauses itself
+  when scrolled out of view.
 - Search, fare selection, price tracking and sign-up are front-end only. Nothing
   is sent anywhere, and the fare picker ends before checkout.
 
 ## Video credit
 
 The hero video is adapted from
-[“Delta A220 Sunset”](https://commons.wikimedia.org/wiki/File:Delta_A220_Sunset.webm)
-by Sea Cow, via Wikimedia Commons, licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes: trimmed,
-looped with a crossfade, colour graded, audio removed and re-encoded at several
-sizes. The adapted files in `assets/video/` are shared under the same CC BY-SA 4.0
-licence. The credit also appears in the site footer.
+[“Plane Spotting China Eastern airlines cargo CK-262 B777-200ER Takeoff”](https://commons.wikimedia.org/wiki/File:Plane_Spotting_China_Eastern_airlines_cargo_CK-262_B777-200ER_Takeoff.webm)
+by small Jia ([original on YouTube](https://www.youtube.com/watch?v=38LAOlWpTMo)),
+via Wikimedia Commons, licensed
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes: trimmed to the
+take-off and climb, part of the climb sped up, colour graded, a cloud dissolve
+added at both ends so it loops, audio removed and re-encoded at two sizes. The
+credit also appears in the site footer.
 
 To use different footage, replace the files in `assets/video/` keeping the same
-names (`hero-1600`, `hero-720`, `hero-portrait`, each as `.webm` and `.mp4`, plus
-the two poster images).
+names (`hero-1600` and `hero-720`, each as `.webm` and `.mp4`, plus
+`hero-poster.webp` for the first frame and `hero-still.webp` for viewers who
+start paused).
 
 ## Photo credits
 

@@ -323,16 +323,15 @@ section[id], footer[id] { scroll-margin-top: 96px; }
 }
 .hero__media {
   position: absolute; inset: 0; z-index: -3; overflow: hidden;
-  background: #27325a url("../video/hero-poster.webp") 68% 50% / cover no-repeat;
+  background: #3a4867 url("../video/hero-poster.webp") 0% 50% / cover no-repeat;
   animation: heroIn 2.8s var(--ease) both;
 }
 .hero__video {
-  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 68% 50%;
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0% 50%;
   transform: translate3d(0, calc(var(--hs, 0) * 40px), 0) scale(calc(1.03 + var(--hs, 0) * 0.09));
   transform-origin: 70% 55%;
   will-change: transform;
 }
-.hero__video.is-tall { object-position: 50% 50%; }
 @keyframes heroIn { from { transform: scale(1.14); filter: brightness(0.55) saturate(0.8); } to { transform: none; filter: none; } }
 .hero__media::after { /* gentle vignette for a lens feel */
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -386,7 +385,7 @@ section[id], footer[id] { scroll-margin-top: 96px; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 
 /* flight column: the wing in the footage fills the space, the flight card sits below */
-.hero__flight { position: relative; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 18px; min-width: 0; }
+.hero__flight { position: static; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 18px; min-width: 0; }
 .hero__flight .hud { order: -1; }
 .hero__slot { width: 100%; flex: 1 1 auto; min-height: clamp(220px, 24vw, 360px); }
 
@@ -996,7 +995,16 @@ section[id], footer[id] { scroll-margin-top: 96px; }
   .hero__slot { min-height: min(48vw, 360px); }
   .hud { width: min(100%, 460px); }
   .hero__scrim { background: linear-gradient(180deg, rgba(5, 12, 32, 0.7) 0%, rgba(5, 12, 32, 0.5) 36%, rgba(5, 12, 32, 0.12) 58%, rgba(5, 12, 32, 0) 70%); -webkit-mask-image: none; mask-image: none; }
-  .hero__media { background-position: 50% 50%; background-image: url("../video/hero-poster-portrait.webp"); }
+  /* stacked layouts: the footage becomes an edge-to-edge film strip so the whole plane stays in view */
+  .hero { background: linear-gradient(180deg, #071026 0%, #12204a 42%, #34446a 72%, #66779a 100%); }
+  .hero__slot { min-height: 0; flex: none; }
+  .hero__media {
+    position: relative; inset: auto; z-index: 0; width: 100vw; margin-left: calc(50% - 50vw);
+    aspect-ratio: 16 / 9; max-width: none; background-position: 50% 50%; animation: fadeIn 1.2s ease both;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  }
+  .hero__video { object-position: 50% 50%; transform: scale(calc(1.02 + var(--hs, 0) * 0.06)); }
 
   .pass__fields, .pass__fields--leg2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pass__fields .pair { grid-column: 1 / -1; }
