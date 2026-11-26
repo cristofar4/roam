@@ -487,6 +487,16 @@
 
   /* generic popovers */
   var dds = $$('.dd');
+  // nudge an open popover so it never spills past the screen edges
+  function keepInView(panel) {
+    panel.style.translate = '';
+    var r = panel.getBoundingClientRect();
+    var vw = document.documentElement.clientWidth, pad = 12, dx = 0;
+    if (r.left < pad) dx = pad - r.left;
+    else if (r.right > vw - pad) dx = (vw - pad) - r.right;
+    if (dx) panel.style.translate = Math.round(dx) + 'px 0';
+    if (r.bottom > window.innerHeight - pad) panel.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
   function closeAllPopovers(except) {
     dds.forEach(function (dd) {
       if (dd === except) return;
@@ -503,6 +513,7 @@
       closeAllPopovers(dd);
       panel.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
+      if (open) keepInView(panel);
     });
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
   });
@@ -1177,7 +1188,14 @@
     pickSource();
   }
   var rsz = 0;
-  window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(layout, 80); });
+  window.addEventListener('resize', function () {
+    clearTimeout(rsz);
+    rsz = setTimeout(function () {
+      layout();
+      $$('.dd__panel, .currency__menu').forEach(function (p) { if (!p.hidden) keepInView(p); });
+    }, 80);
+  });
+  curBtn.addEventListener('click', function () { if (!curMenu.hidden) keepInView(curMenu); });
 
   /* ==================================================================
      INIT

@@ -455,7 +455,7 @@ section[id], footer[id] { scroll-margin-top: 96px; }
 .dd__btn .ico--xs { color: var(--ink-3); transition: transform 0.25s; }
 .dd__btn[aria-expanded="true"] .ico--xs { transform: rotate(180deg); }
 .dd__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; background: var(--card); border-radius: 16px; box-shadow: var(--shadow-2), 0 0 0 1px var(--line); animation: pop 0.22s var(--ease); }
-.dd__panel--pax { width: 300px; padding: 10px 16px 16px; }
+.dd__panel--pax { width: min(300px, calc(100vw - 24px)); padding: 10px 16px 16px; }
 .dd__panel--list { width: 220px; padding: 6px; }
 .dd__panel--list li { padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; }
 .dd__panel--list li:hover { background: var(--paper-2); }
@@ -1072,6 +1072,8 @@ section[id], footer[id] { scroll-margin-top: 96px; }
   .seg { width: 100%; }
   .seg button { flex: 1; padding: 9px 6px; font-size: 13.5px; }
   .pass__opts { width: 100%; justify-content: space-between; }
+  #paxDD .dd__panel { left: 0; right: auto; }
+  .dd__panel--list { max-width: calc(100vw - 24px); }
   .pair { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .swap { left: auto; right: 14px; transform-origin: center; }
   .swap .ico { transform: rotate(90deg); }
