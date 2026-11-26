@@ -81,29 +81,87 @@
   var rememberIn = $('#remember');
   var tried = false;
 
-  /* ---------------- the take-off footage ---------------- */
-  (function videoCard() {
+  /* ===================================================================
+     THE VIDEO CARD: a window seat on the take-off, cut like a boarding pass
+     =================================================================== */
+  var Card = (function () {
+    var card = $('#authCard');
+    var host = $('#authVisual');
     var video = $('#authVideo');
     var btn = $('#videoToggle');
-    if (!video || !btn) return;
+    var api = { celebrate: function () {}, setCopy: function () {}, restore: function () {} };
+    if (!card || !video || !btn) return api;
+
     var conn = navigator.connection || {};
     var saveData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
     var userPaused = reduceMotion || saveData;
     var resume = readJSON(SS, VIDEO_KEY, null);
 
+    /* -- window shade: lifts on arrival (CSS), drops halfway when you pause -- */
+    var shade = $('#windowShade');
+    shade.addEventListener('animationend', function () { card.classList.remove('is-intro'); });
+    if (document.documentElement.classList.contains('auth-skip-intro') || reduceMotion) card.classList.remove('is-intro');
+    shade.addEventListener('click', function () { if (video.paused) toggle(); });
+
+    /* -- flight strip: phase on split-flap tiles, clip clock, plane on the tear line -- */
+    var phaseEl = $('#flightPhase');
+    var phaseFlap = window.SplitFlap ? new window.SplitFlap($('#phaseFlaps'), { length: 8, stepMs: 45, maxSteps: 5, stagger: 22 }) : null;
+    var clock = $('#phaseClock');
+    var route = $('#authRoute');
+    var trail = $('#routeTrail');
+    var jet = $('#routeJet');
+    var routeW = route ? route.clientWidth : 0;
+    var lastP = 0, phase = '', hold = null, running = false;
+    function setPhase(label) {
+      if (label === phase) return;
+      phase = label;
+      if (phaseFlap) phaseFlap.set(label);
+    }
+    function sync() {
+      var d = video.duration || 0;
+      var t = video.currentTime || 0;
+      var p = d ? Math.min(1, t / d) : 0;
+      // the little plane rides the perforation exactly as far through the clip as the real one
+      if (route) {
+        if (p < lastP - 0.4) { jet.classList.add('is-reset'); setTimeout(function () { jet.classList.remove('is-reset'); }, 380); }
+        jet.style.transform = 'translateX(' + (p * routeW).toFixed(1) + 'px)';
+        jet.classList.toggle('is-airborne', p >= 0.1);
+        trail.style.clipPath = 'inset(0 ' + ((1 - p) * 100).toFixed(2) + '% 0 0)';
+      }
+      lastP = p;
+      var playing = !video.paused && !!d;
+      var label;
+      if (hold && Date.now() < hold.until) label = hold.label;
+      else { hold = null; label = !playing ? 'HOLDING' : p < 0.1 ? 'ROLLING' : p < 0.2 ? 'LIFT-OFF' : p < 0.82 ? 'CLIMBING' : 'IN CLOUD'; }
+      setPhase(label);
+      phaseEl.classList.toggle('is-holding', label === 'HOLDING');
+      phaseEl.classList.toggle('is-cleared', label === 'CLEARED');
+      var sec = Math.floor(t);
+      clock.textContent = 'T+' + ('0' + Math.floor(sec / 60)).slice(-2) + ':' + ('0' + (sec % 60)).slice(-2);
+    }
+    function tick() {
+      sync();
+      if (!video.paused) requestAnimationFrame(tick); else running = false;
+    }
+    function kick() { if (!running) { running = true; requestAnimationFrame(tick); } }
+    ['timeupdate', 'seeked', 'loadedmetadata', 'pause'].forEach(function (ev) { video.addEventListener(ev, function () { if (!running) sync(); }); });
+    window.addEventListener('resize', function () { routeW = route ? route.clientWidth : 0; sync(); });
+    setTimeout(sync, 0);
+
+    /* -- the footage itself -- */
     function setPlaying(on) {
       btn.setAttribute('aria-pressed', String(!on));
       btn.setAttribute('aria-label', on ? 'Pause the background video' : 'Play the background video');
       $('use', btn).setAttribute('href', on ? '#i-pause' : '#i-play');
     }
     function play() {
-      var p = video.play();
-      if (p && p.catch) p.catch(function () { setPlaying(false); });
+      var pr = video.play();
+      if (pr && pr.catch) pr.catch(function () { setPlaying(false); });
     }
     function pickSource() {
-      var card = video.parentNode.getBoundingClientRect();
+      var box = card.getBoundingClientRect();
       // the clip is 16:9 and covers the card, so size it by the width it is drawn at
-      var px = Math.max(card.width, card.height * 16 / 9) * Math.min(window.devicePixelRatio || 1, 2);
+      var px = Math.max(box.width, box.height * 16 / 9) * Math.min(window.devicePixelRatio || 1, 2);
       var ext = video.canPlayType('video/webm; codecs="vp9"') ? '.webm' : '.mp4';
       var src = (px > 1100 ? video.dataset.srcWide : video.dataset.srcMid) + ext;
       if (video.getAttribute('src') === src) return;
@@ -117,16 +175,24 @@
       }, { once: true });
       if (!userPaused) play();
     }
+    function toggle() {
+      if (video.paused) {
+        userPaused = false;
+        card.classList.remove('is-shaded');
+        if (!video.getAttribute('src')) pickSource();
+        play();
+      } else {
+        userPaused = true;
+        card.classList.add('is-shaded');
+        video.pause();
+      }
+    }
     function remember() {
       if (video.getAttribute('src') && !isNaN(video.currentTime)) writeJSON(SS, VIDEO_KEY, { t: video.currentTime, at: Date.now() });
     }
-
-    video.addEventListener('play', function () { setPlaying(true); });
+    video.addEventListener('play', function () { setPlaying(true); kick(); });
     video.addEventListener('pause', function () { setPlaying(false); });
-    btn.addEventListener('click', function () {
-      if (video.paused) { userPaused = false; if (!video.getAttribute('src')) pickSource(); play(); }
-      else { userPaused = true; video.pause(); }
-    });
+    btn.addEventListener('click', toggle);
     window.addEventListener('pagehide', remember);
     document.addEventListener('visibilitychange', function () { if (document.hidden) remember(); });
     $$('a[href$=".html"]').forEach(function (a) { a.addEventListener('click', remember); });
@@ -140,14 +206,119 @@
       new IntersectionObserver(function (en) {
         if (en[0].isIntersecting) { if (!userPaused && video.getAttribute('src')) play(); }
         else if (!video.paused) video.pause();
-      }, { threshold: 0.05 }).observe(video.parentNode);
+      }, { threshold: 0.05 }).observe(card);
     }
+
+    /* -- tilt toward the pointer, layers drift at different depths, glare follows -- */
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var glare = $('#authGlare');
+    if (fine && !reduceMotion && host) {
+      var tgt = { x: 0, y: 0, o: 0, gx: 50, gy: 30 };
+      var cur = { x: 0, y: 0, o: 0, gx: 50, gy: 30 };
+      var raf = 0;
+      var step = function () {
+        raf = 0;
+        var moving = false;
+        Object.keys(tgt).forEach(function (k) {
+          var d = tgt[k] - cur[k];
+          cur[k] += d * 0.1;
+          if (Math.abs(d) > (k === 'gx' || k === 'gy' ? 0.05 : 0.0008)) moving = true;
+        });
+        card.style.setProperty('--tx', cur.x.toFixed(4));
+        card.style.setProperty('--ty', cur.y.toFixed(4));
+        card.style.setProperty('--gx', cur.gx.toFixed(2) + '%');
+        card.style.setProperty('--gy', cur.gy.toFixed(2) + '%');
+        card.style.setProperty('--go', (cur.o * 0.9).toFixed(3));
+        if (moving) raf = requestAnimationFrame(step);
+      };
+      var go = function () { if (!raf) raf = requestAnimationFrame(step); };
+      host.addEventListener('pointermove', function (e) {
+        var r = host.getBoundingClientRect();
+        var x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        var y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        tgt.x = (x - 0.5) * 2; tgt.y = (y - 0.5) * 2; tgt.gx = x * 100; tgt.gy = y * 100; tgt.o = 1;
+        go();
+      });
+      host.addEventListener('pointerleave', function () { tgt.x = 0; tgt.y = 0; tgt.o = 0; go(); });
+    }
+
+    /* -- the headline on the card speaks to you once you're in -- */
+    var titleEl = $('#cardTitle');
+    var subEl = $('#cardSub');
+    var original = { title: titleEl.innerHTML, sub: subEl.innerHTML };
+    function writeCopy(title, sub, asHTML) {
+      if (asHTML) { titleEl.innerHTML = title; subEl.innerHTML = sub; }
+      else { titleEl.textContent = title; subEl.textContent = sub; }
+    }
+    function setCopy(title, sub, opts) {
+      opts = opts || {};
+      if (opts.instant || reduceMotion || !titleEl.animate) { writeCopy(title, sub, opts.html); return; }
+      var els = [titleEl, subEl];
+      var outs = els.map(function (el, i) {
+        return el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-18px)' }], { duration: 260, delay: i * 50, easing: 'ease-in', fill: 'forwards' });
+      });
+      Promise.all(outs.map(function (an) { return an.finished; })).then(function () {
+        writeCopy(title, sub, opts.html);
+        els.forEach(function (el, i) {
+          var inn = el.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: i * 90, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' });
+          inn.finished.then(function () { outs[i].cancel(); inn.cancel(); });
+        });
+      });
+    }
+
+    /* -- success: a contrail crosses the window and the glass catches the light -- */
+    var sweep = $('#authSweep');
+    var sweepTrail = $('#sweepTrail');
+    var sweepReveal = $('#sweepReveal');
+    var sweepJet = $('#sweepJet');
+    function contrail() {
+      if (reduceMotion || !sweep || !sweepTrail.getTotalLength) return;
+      var w = card.clientWidth, h = card.clientHeight;
+      sweep.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      var d = 'M -40 ' + (h * 0.9).toFixed(1) +
+        ' C ' + (w * 0.32).toFixed(1) + ' ' + (h * 0.88).toFixed(1) + ', ' + (w * 0.6).toFixed(1) + ' ' + (h * 0.52).toFixed(1) + ', ' + (w + 50) + ' ' + (h * 0.04).toFixed(1);
+      sweepTrail.setAttribute('d', d);
+      sweepReveal.setAttribute('d', d);
+      sweep.classList.remove('is-fading');
+      sweepReveal.style.strokeDashoffset = '1';
+      var L = sweepTrail.getTotalLength();
+      var t0 = performance.now(), dur = 1600;
+      (function frame(now) {
+        var k = Math.min(1, (now - t0) / dur);
+        var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        var len = e * L;
+        var a = sweepTrail.getPointAtLength(len);
+        var b = sweepTrail.getPointAtLength(Math.min(L, len + 2));
+        var ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+        sweepJet.style.transform = 'translate(' + a.x.toFixed(1) + 'px, ' + a.y.toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg)';
+        sweepJet.style.opacity = k < 0.9 ? '1' : String((1 - k) / 0.1);
+        sweepReveal.style.strokeDashoffset = String(1 - e);
+        if (k < 1) requestAnimationFrame(frame);
+        else sweep.classList.add('is-fading');
+      })(t0);
+    }
+    function flash() {
+      if (!glare || reduceMotion) return;
+      glare.classList.remove('is-flash');
+      void glare.offsetWidth;
+      glare.classList.add('is-flash');
+    }
+
+    api.setCopy = setCopy;
+    api.restore = function () { setCopy(original.title, original.sub, { html: true }); };
+    api.celebrate = function (title, sub) {
+      hold = { label: 'CLEARED', until: Date.now() + 4500 };
+      sync();
+      setTimeout(sync, 4600);
+      contrail();
+      flash();
+      setCopy(title, sub);
+    };
+    return api;
   })();
 
-  /* reduced motion: the little planes skip straight to where they land */
-  if (reduceMotion) {
-    ['#brandFly', '#swooshFly'].forEach(function (id) { var a = $(id); if (a) { a.setAttribute('dur', '0.01s'); a.setAttribute('begin', '0s'); } });
-  }
+  /* reduced motion: the brand's little plane skips straight to where it lands */
+  if (reduceMotion) { var bf = $('#brandFly'); if (bf) { bf.setAttribute('dur', '0.01s'); bf.setAttribute('begin', '0s'); } }
   var brand = $('#brand');
   if (brand && !reduceMotion) brand.addEventListener('mouseenter', function () { try { $('#brandFly').beginElement(); } catch (e) { /* SMIL unsupported */ } });
 
@@ -435,6 +606,13 @@
     if (document.startViewTransition && !reduceMotion) document.startViewTransition(fn);
     else fn();
   }
+  function cardGreeting(s, how) {
+    var first = String(s.first || 'traveller');
+    if (first.length > 14) first = first.slice(0, 13) + '…';
+    return how === 'created'
+      ? ['Cleared for take-off, ' + first + '.', 'Your demo account is ready on this browser.']
+      : ['Welcome back on board, ' + first + '.', 'Good to see you again.'];
+  }
   function showSignedIn(s, how) {
     var first = s.first || 'traveller';
     var name = passName(s.first, s.last);
@@ -466,6 +644,7 @@
     stampPass(name, since);
     barcodeFor(s.email);
     headerSignedIn(true);
+    Card.celebrate.apply(null, cardGreeting(s, how));
     setTimeout(function () { success.focus({ preventScroll: true }); }, 60);
   }
   $('#signOutBtn').addEventListener('click', function () {
@@ -483,6 +662,7 @@
     });
     unstampPass();
     headerSignedIn(false);
+    Card.restore();
     setTimeout(function () { emailIn.focus({ preventScroll: true }); }, 60);
   });
 
@@ -771,6 +951,7 @@
     $('#successTitle').textContent = 'You’re signed in, ' + (existing.first || 'traveller') + '.';
     $('#successText').textContent = 'This browser is signed in to the demo account ' + existing.email + '. Sign out first if you want to use a different one.';
     headerSignedIn(true);
+    Card.setCopy.apply(null, cardGreeting(existing, 'already').concat([{ instant: true }]));
     setTimeout(function () { stampPass(passName(existing.first, existing.last), existing.since); barcodeFor(existing.email); }, 600);
   } else if (existing) {
     clearSession(); // the account it pointed to was removed

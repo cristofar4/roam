@@ -36,6 +36,17 @@ Then visit http://localhost:8000.
 `login.html` and `signup.html` share one layout: the same take-off footage in a rounded
 card on the left, the form on the right, a slim header and footer.
 
+- **The video card is a window seat cut like a boarding pass.** On arrival a cabin
+  window shade covers it, gets a little tug and flies up to reveal the takeoff.
+  Pausing the video pulls the shade halfway down; clicking the shade lifts it again.
+  Ticket notches and a perforated tear line (like the navbar) separate the stub.
+  A small plane rides the tear line exactly as far through the clip as the real
+  plane, lighting it orange behind it and tipping its nose up at lift-off. A status
+  chip flips through ROLLING, LIFT-OFF, CLIMBING and IN CLOUD on split-flap tiles,
+  with a clip timer. On desktop the card tilts toward the pointer, its layers drift
+  at different depths and a glass glare follows the cursor. When you sign in or
+  create the account, a contrail crosses the window, the glass flashes, the board
+  reads CLEARED and the headline greets you by name.
 - **Member pass:** a boarding pass on the video card fills in as you type. Your name
   flips onto split-flap tiles, the seat is picked from your name and the barcode is
   drawn from your email. When you sign in or create the account it straightens and

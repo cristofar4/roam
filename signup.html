@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@1&family=Manrope:wght@400;500;600;700;800&display=swap">
+<script>try{var r=JSON.parse(sessionStorage.getItem('roam-auth-t'));if(r&&Date.now()-r.at<10000)document.documentElement.classList.add('auth-skip-intro')}catch(e){}</script>
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/auth.css">
 </head>
@@ -80,46 +81,67 @@
   <a class="auth-back" href="index.html"><svg class="ico ico--sm" aria-hidden="true"><use href="#i-arrow-l"/></svg>Back to flights</a>
 
   <div class="auth-grid">
-    <!-- Visual: the same take-off footage as the home page hero -->
-    <section class="auth-visual" aria-label="ROAM">
-      <video class="auth-video" id="authVideo" muted loop playsinline autoplay preload="none" disablepictureinpicture
+    <!-- Visual: a window seat on the take-off, cut like a boarding pass -->
+    <section class="auth-visual" id="authVisual" aria-label="Take-off video">
+      <div class="auth-card is-intro" id="authCard">
+        <video class="auth-video" id="authVideo" muted loop playsinline autoplay preload="none" disablepictureinpicture
         poster="assets/video/hero-still.webp" data-src-wide="assets/video/hero-1600" data-src-mid="assets/video/hero-720" aria-hidden="true"></video>
-      <span class="auth-visual__shade" aria-hidden="true"></span>
-      <button class="auth-visual__pause" id="videoToggle" type="button" aria-pressed="false" aria-label="Pause the background video"><svg class="ico ico--sm"><use href="#i-pause"/></svg></button>
+        <span class="auth-visual__shade" aria-hidden="true"></span>
+        <span class="auth-glare" id="authGlare" aria-hidden="true"></span>
+        <!-- cabin window shade: lifts on arrival, comes halfway down when the video is paused -->
+        <div class="window-shade" id="windowShade" aria-hidden="true"><span class="window-shade__tab"></span></div>
+        <button class="auth-visual__pause" id="videoToggle" type="button" aria-pressed="false" aria-label="Pause the background video"><svg class="ico ico--sm"><use href="#i-pause"/></svg></button>
 
-      <!-- Live member pass: fills in as you type -->
-      <div class="member-pass" id="memberPass" aria-hidden="true">
-        <div class="member-pass__head"><span>ROAM · Member pass</span><svg><use href="#i-plane"/></svg></div>
-        <span class="member-pass__label" id="passLabel">Passenger</span>
-        <div class="flaps flaps--pass" id="passName"></div>
-        <div class="member-pass__route"><b>LOS</b><i></i><b>ANYWHERE</b></div>
-        <dl class="member-pass__meta">
-          <div><dt>Seat</dt><dd id="passSeat">14A</dd></div>
-          <div><dt>Class</dt><dd>Member</dd></div>
-          <div><dt>Since</dt><dd id="passSince">2026</dd></div>
-        </dl>
-        <span class="member-pass__bar" id="passBar"></span>
-        <span class="member-pass__stamp" id="passStamp">Cleared</span>
-      </div>
-
-      <div class="auth-visual__copy">
-        <h2 class="auth-visual__title">Good journeys<br>start with you.</h2>
-        <p class="auth-visual__sub">One account. A world of possibilities.</p>
-        <div class="auth-perks">
-          <span class="auth-perks__label">Planned for ROAM accounts</span>
-          <ul>
-            <li><svg aria-hidden="true"><use href="#i-cal"/></svg>Manage bookings</li>
-            <li><svg aria-hidden="true"><use href="#i-user"/></svg>Saved travellers</li>
-            <li><svg aria-hidden="true"><use href="#i-bell"/></svg>Trip updates</li>
-          </ul>
+        <!-- flight strip: follows the footage -->
+        <div class="flight-phase" id="flightPhase" aria-hidden="true">
+          <span class="flight-phase__dot"></span>
+          <span class="flaps flaps--phase" id="phaseFlaps"></span>
+          <span class="flight-phase__clock" id="phaseClock">T+00:00</span>
         </div>
+
+        <!-- Live member pass: fills in as you type -->
+        <div class="member-pass" id="memberPass" aria-hidden="true">
+          <div class="member-pass__head"><span>ROAM · Member pass</span><svg><use href="#i-plane"/></svg></div>
+          <span class="member-pass__label" id="passLabel">Passenger</span>
+          <div class="flaps flaps--pass" id="passName"></div>
+          <div class="member-pass__route"><b>LOS</b><i></i><b>ANYWHERE</b></div>
+          <dl class="member-pass__meta">
+            <div><dt>Seat</dt><dd id="passSeat">14A</dd></div>
+            <div><dt>Class</dt><dd>Member</dd></div>
+            <div><dt>Since</dt><dd id="passSince">2026</dd></div>
+          </dl>
+          <span class="member-pass__bar" id="passBar"></span>
+          <span class="member-pass__stamp" id="passStamp">Cleared</span>
+        </div>
+
+        <div class="auth-visual__copy">
+          <h2 class="auth-visual__title" id="cardTitle">Good journeys<br>start with you.</h2>
+          <p class="auth-visual__sub" id="cardSub">One account. A world of possibilities.</p>
+        </div>
+
+        <!-- the stub, torn off along a perforation; a plane rides the tear line with the real one -->
+        <div class="auth-stub">
+          <div class="auth-route" id="authRoute" aria-hidden="true">
+            <span class="auth-route__trail" id="routeTrail"></span>
+            <span class="auth-route__jet" id="routeJet"><svg><use href="#i-plane"/></svg></span>
+          </div>
+          <div class="auth-perks">
+            <span class="auth-perks__label">Planned for ROAM accounts</span>
+            <ul>
+              <li><svg aria-hidden="true"><use href="#i-cal"/></svg>Manage bookings</li>
+              <li><svg aria-hidden="true"><use href="#i-user"/></svg>Saved travellers</li>
+              <li><svg aria-hidden="true"><use href="#i-bell"/></svg>Trip updates</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- contrail that crosses the window when you're signed in -->
+        <svg class="auth-sweep" id="authSweep" aria-hidden="true">
+          <defs><mask id="sweepMask" maskUnits="userSpaceOnUse" x="-200" y="-200" width="4000" height="4000"><path class="auth-sweep__reveal" id="sweepReveal" pathLength="1"/></mask></defs>
+          <path class="auth-sweep__trail" id="sweepTrail" mask="url(#sweepMask)"/>
+        </svg>
+        <span class="auth-sweep__jet" id="sweepJet" aria-hidden="true"><svg><use href="#i-plane"/></svg></span>
       </div>
-      <svg class="auth-swoosh" viewBox="0 0 220 120" aria-hidden="true">
-        <defs><mask id="swooshMask" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="120"><path class="auth-swoosh__reveal" d="M4 116 C 70 106, 140 80, 206 16" pathLength="1"/></mask></defs>
-        <path class="auth-swoosh__trail" d="M4 116 C 70 106, 140 80, 206 16" mask="url(#swooshMask)"/>
-        <g class="auth-swoosh__jet"><use href="#i-plane" x="-12" y="-12" width="24" height="24"/>
-          <animateMotion id="swooshFly" dur="2.4s" begin="0.4s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1" path="M4 116 C 70 106, 140 80, 206 16"/></g>
-      </svg>
     </section>
 
     <!-- Form -->
