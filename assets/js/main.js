@@ -6,7 +6,6 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ------------------------------------------------------------------
      Data helpers
@@ -323,83 +322,132 @@
   $$('#menu a').forEach(function (a) { a.addEventListener('click', closeMenu); });
 
   /* ==================================================================
-     HERO: the window view
+     HERO: a flight through the clouds
      ================================================================== */
   var hero = $('#hero');
-  var win = $('#window');
-  var imgA = $('#winImgA'), imgB = $('#winImgB'), ghostImg = $('#ghostImg');
   var heroFlap = new SplitFlap($('#heroBoard'), { length: 9, stepMs: 72, maxSteps: 9, stagger: 50 });
-  var viewIdx = 0, viewBusy = false, viewTimer = 0, heroVisible = true, winHover = false;
+  var hudRoute = $('.hud__route');
+  var viewIdx = 0, viewBusy = false, viewTimer = 0, heroVisible = true, hudHover = false;
 
-  function applyRouteStrip(v) {
+  function titleCase(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
+  function applyHud(v) {
     var info = routeInfo('LOS', v.code);
-    $('#heroRouteTo').textContent = v.code;
-    $('#heroRouteStops').textContent = stopsLabel(info) + (info.via.length ? ' via ' + info.via[0] : '');
-    $('#heroRouteDur').textContent = dur(info.mins);
-    var p = $('#heroRoutePrice');
-    p.dataset.ngn = v.ngn;
-    p.textContent = money(v.ngn);
+    $('#hudCity').textContent = titleCase(v.name);
+    $('#hudMeta').textContent = (info.stops ? '1 stop via ' + info.via[0] : 'Direct') + ' · ' + dur(info.mins);
+    $('#hudTo').textContent = v.code;
+    var price = $('#hudPrice');
+    price.dataset.ngn = v.ngn;
+    price.textContent = money(v.ngn);
+    var img = $('#hudImg');
+    if (img.getAttribute('src') !== v.img) {
+      img.classList.add('is-fading');
+      setTimeout(function () { img.src = v.img; img.classList.remove('is-fading'); }, 220);
+    }
+    $('#heroCitySr').textContent = v.name;
+    hudRoute.classList.remove('is-flying');
+    hudRoute.style.setProperty('--p', '8%');
+    void hudRoute.offsetWidth;
+    if (reduceMotion) { hudRoute.style.setProperty('--p', '52%'); return; }
+    hudRoute.classList.add('is-flying');
+    hudRoute.style.setProperty('--p', '80%');
   }
-  function showView(i, opts) {
-    opts = opts || {};
+  function showView(i) {
     if (viewBusy || i === viewIdx) return;
     viewBusy = true;
-    var v = R.VIEWS[i];
-    var cur = imgA.classList.contains('is-current') ? imgA : imgB;
-    var next = cur === imgA ? imgB : imgA;
-    next.src = v.img;
-    win.classList.remove('is-whooshing');
-    void win.offsetWidth;
-    win.classList.add('is-whooshing');
-    var swapAt = reduceMotion ? 0 : 620;
-    setTimeout(function () {
-      var swap = function () {
-        next.alt = v.alt;
-        cur.alt = '';
-        next.classList.add('is-current');
-        cur.classList.remove('is-current');
-        ghostImg.src = v.img;
-        hero.style.setProperty('--glow', v.glow);
-        $('#heroCaption').textContent = 'Descending into ' + v.name;
-        $('#heroCitySr').textContent = v.name;
-        win.setAttribute('aria-label', 'Show the next window view. Now showing ' + v.name + '.');
-        applyRouteStrip(v);
-      };
-      if (next.decode) next.decode().then(swap, swap); else swap();
-      heroFlap.set(v.city);
-    }, swapAt);
-    setTimeout(function () { viewBusy = false; viewIdx = i; }, reduceMotion ? 50 : 1750);
     viewIdx = i;
-    if (!opts.keepTimer) scheduleView();
+    var v = R.VIEWS[i];
+    var pre = new Image();
+    pre.src = v.img;
+    heroFlap.set(v.city);
+    applyHud(v);
+    setTimeout(function () { viewBusy = false; }, 450);
+    scheduleView();
   }
   function nextView() { showView((viewIdx + 1) % R.VIEWS.length); }
   function scheduleView() {
     clearTimeout(viewTimer);
     viewTimer = setTimeout(function loop() {
-      if (heroVisible && !winHover && !document.hidden) nextView();
+      if (heroVisible && !hudHover && !document.hidden) nextView();
       else viewTimer = setTimeout(loop, 1500);
-    }, 7000);
+    }, 8500);
   }
-  win.addEventListener('click', function () { if (!viewBusy) nextView(); });
-  win.addEventListener('mouseenter', function () { winHover = true; });
-  win.addEventListener('mouseleave', function () { winHover = false; });
-
-  // parallax
-  if (finePointer && !reduceMotion) {
-    var pRaf = 0, pmx = 0, pmy = 0;
-    hero.addEventListener('mousemove', function (e) {
-      var r = hero.getBoundingClientRect();
-      pmx = ((e.clientX - r.left) / r.width - 0.5) * -14;
-      pmy = ((e.clientY - r.top) / r.height - 0.5) * -10;
-      if (!pRaf) pRaf = requestAnimationFrame(function () {
-        pRaf = 0;
-        $$('.window').forEach(function (w) { w.style.setProperty('--mx', pmx.toFixed(2) + 'px'); w.style.setProperty('--my', pmy.toFixed(2) + 'px'); });
-      });
-    });
-  }
+  var hud = $('#hud');
+  hud.addEventListener('mouseenter', function () { hudHover = true; });
+  hud.addEventListener('mouseleave', function () { hudHover = false; });
+  $('#hudNext').addEventListener('click', function () { if (!viewBusy) nextView(); });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) { heroVisible = en[0].isIntersecting; }).observe(hero);
   }
+
+  /* ---- the footage: real video from a window seat, descending into cloud ---- */
+  var video = $('#heroVideo');
+  var playBtn = $('#heroPlay');
+  var conn = navigator.connection || {};
+  var saveData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+  var userPaused = reduceMotion || saveData;
+  function pickSource() {
+    var tall = window.matchMedia('(max-aspect-ratio: 4/5)').matches;
+    var px = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+    var ext = video.canPlayType('video/webm; codecs="vp9"') ? '.webm' : '.mp4';
+    var src = (tall ? video.dataset.srcTall : (px > 1100 ? video.dataset.srcWide : video.dataset.srcMid)) + ext;
+    video.classList.toggle('is-tall', tall);
+    video.poster = tall ? video.dataset.posterTall : 'assets/video/hero-poster.webp';
+    if (video.getAttribute('src') !== src) {
+      var t = video.currentTime || 0;
+      video.setAttribute('src', src);
+      video.addEventListener('loadedmetadata', function once() { video.removeEventListener('loadedmetadata', once); try { video.currentTime = t; } catch (e) { /* not seekable yet */ } }, { once: true });
+      if (!userPaused) playVideo();
+    }
+  }
+  function playVideo() {
+    var pr = video.play();
+    if (pr && pr.catch) pr.catch(function () { setPlaying(false); });
+  }
+  function setPlaying(on) {
+    playBtn.setAttribute('aria-pressed', String(!on));
+    playBtn.setAttribute('aria-label', on ? 'Pause the background video' : 'Play the background video');
+    $('use', playBtn).setAttribute('href', on ? '#i-pause' : '#i-play');
+  }
+  video.addEventListener('play', function () { setPlaying(true); });
+  video.addEventListener('pause', function () { setPlaying(false); });
+  playBtn.addEventListener('click', function () {
+    if (video.paused) { userPaused = false; if (!video.getAttribute('src')) pickSource(); playVideo(); }
+    else { userPaused = true; video.pause(); }
+  });
+  if (userPaused) { video.removeAttribute('autoplay'); video.preload = saveData ? 'none' : 'metadata'; setPlaying(false); }
+  if (!saveData) pickSource();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { if (!userPaused && video.getAttribute('src')) playVideo(); }
+      else if (!video.paused) video.pause();
+    }, { threshold: 0.05 }).observe(hero);
+  }
+
+  /* instruments follow the footage: cruise, then a descent into the cloud */
+  var phaseEl = $('#hudPhase');
+  function syncInstruments() {
+    var d = video.duration || 29.6;
+    var p = Math.min(1, (video.currentTime || 0) / d);
+    var descent = Math.max(0, (p - 0.3) / 0.7);
+    var alt = Math.round((37000 - descent * 25000 + (Math.random() - 0.5) * 40) / 10) * 10;
+    var spd = Math.round(862 - descent * 270 + (Math.random() - 0.5) * 6);
+    $('#hudAlt').textContent = alt.toLocaleString('en') + ' ft';
+    $('#hudSpd').textContent = spd + ' km/h';
+    phaseEl.textContent = descent > 0.12 ? 'Descending into' : 'Cruising to';
+  }
+  video.addEventListener('timeupdate', syncInstruments);
+
+  /* a slow push-in on the footage as the page scrolls */
+  var heroTick = false;
+  window.addEventListener('scroll', function () {
+    if (heroTick || reduceMotion) return;
+    heroTick = true;
+    requestAnimationFrame(function () {
+      heroTick = false;
+      var hs = Math.max(0, Math.min(1, window.scrollY / (hero.offsetHeight || 1)));
+      hero.style.setProperty('--hs', hs.toFixed(3));
+    });
+  }, { passive: true });
 
   $('#surprise').addEventListener('click', function () {
     var i;
@@ -1129,6 +1177,7 @@
     moveSortPill();
     moveTabBar();
     if (navLinksWrap.offsetParent !== null) placeJet(linkPoint(activeLink), jetPos ? jetPos.ang : 0);
+    pickSource();
   }
   var rsz = 0;
   window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(layout, 80); });
@@ -1154,7 +1203,7 @@
   initBoardRows();
   renderBoard(true);
   renderResults();
-  applyRouteStrip(R.VIEWS[0]);
+  applyHud(R.VIEWS[0]);
   renderPrices();
   layout();
   onScroll();
@@ -1166,8 +1215,7 @@
   setInterval(tickDepsClock, 15000);
   scheduleBoard();
 
-  // hero opening: lift the shade, roll the board
-  setTimeout(function () { win.classList.add('is-open'); }, reduceMotion ? 0 : 450);
+  // hero opening: roll the board while the footage fades up
   setTimeout(function () { heroFlap.set(R.VIEWS[0].city); }, reduceMotion ? 0 : 700);
   scheduleView();
 

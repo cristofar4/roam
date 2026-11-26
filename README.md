@@ -1,8 +1,9 @@
 # ROAM
 
 A flight booking landing page built around the feeling of a window seat: the
-hero is the view from seat 14A, the search box is a boarding pass, and
-destinations, fares and menus are shown on split-flap departure boards.
+hero is real footage from seat 14A as the plane descends into the clouds at
+sunset, the search box is a boarding pass, and destinations, fares and menus
+are shown on split-flap departure boards.
 
 Plain HTML, CSS and JavaScript. There's no build step and no dependencies.
 
@@ -21,7 +22,7 @@ Then visit http://localhost:8000.
 | Section | What it does |
 | --- | --- |
 | **Navbar** | A floating boarding pass with perforated notches between its stubs. A small jet flies between links on hover, drawing a dashed contrail, and follows the section you're reading. It also has a split-flap world clock (LOS, LHR, DXB, JFK, CPT), a currency switcher and a route-line scroll progress bar. On phones the menu opens as a departures board. |
-| **Hero** | The window shade lifts on load to show an aerial view. Every 7 seconds clouds sweep across the glass and a new destination appears, while the split-flap headline flips to its name and the cabin glow changes colour. Tap the window for the next view. **Surprise me** picks a destination for you. |
+| **Hero** | Full-bleed real video shot from a window seat: the wing cuts through a golden-hour sky, the plane descends into the cloud, then the loop crossfades back out above it. A flight card shows the destination, and its altitude and speed fall in step with the footage while the label switches from "Cruising to" to "Descending into". The split-flap headline flips to a new city every few seconds. **Surprise me** picks one and loads it into the search, and the card has pause and next buttons. |
 | **Search** | A boarding-pass form with round trip, one way and multi-city options. It has airport autocomplete (keyboard friendly), swap, native date pickers, traveller counters and cabin class. The stub mirrors your route and date. |
 | **Flexible dates** | A seven-day fare calendar that marks the lowest day and tells you how much you'd save. Tap a day to move your trip. |
 | **Destinations** | Four tabbed collections in a bento grid. Each card has a postage-stamp price and a postmark, and **Find flights** loads that city into the search. |
@@ -42,14 +43,34 @@ assets/js/data.js      airports, destinations, sample fares, rates
 assets/js/splitflap.js split-flap display component
 assets/js/main.js      all interactions
 assets/img/            photography (WebP)
+assets/video/          hero video loops (WebM + MP4) and poster frames
 ```
 
 ## Notes
 
 - Works from 360px phones up to wide desktops with no horizontal scrolling.
-- Respects `prefers-reduced-motion`: flips and transitions become instant.
+- Respects `prefers-reduced-motion`: flips and transitions become instant and the
+  hero video starts paused on its poster frame. Data-saver connections get the
+  poster only, until the viewer presses play.
+- The hero video comes in three sizes (1600px desktop, 720p tablet, a portrait crop
+  for phones) in WebM (VP9) with MP4 (H.264) as the fallback, picked by screen
+  shape and browser support. It pauses itself when scrolled out of view.
 - Search, fare selection, price tracking and sign-up are front-end only. Nothing
   is sent anywhere, and the fare picker ends before checkout.
+
+## Video credit
+
+The hero video is adapted from
+[“Delta A220 Sunset”](https://commons.wikimedia.org/wiki/File:Delta_A220_Sunset.webm)
+by Sea Cow, via Wikimedia Commons, licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes: trimmed,
+looped with a crossfade, colour graded, audio removed and re-encoded at several
+sizes. The adapted files in `assets/video/` are shared under the same CC BY-SA 4.0
+licence. The credit also appears in the site footer.
+
+To use different footage, replace the files in `assets/video/` keeping the same
+names (`hero-1600`, `hero-720`, `hero-portrait`, each as `.webm` and `.mp4`, plus
+the two poster images).
 
 ## Photo credits
 
@@ -58,12 +79,12 @@ All photographs come from [Unsplash](https://unsplash.com) and are used under th
 
 | File | Unsplash photo |
 | --- | --- |
-| win-capetown | photo-1580060839134-75a5edca2e99 |
-| win-dubai | photo-1518684079-3c830dcef090 |
-| win-maldives | photo-1514282401047-d79a71a590e8 |
-| win-santorini | photo-1613395877344-13d4a8e0d49e |
-| win-dubrovnik | photo-1555990793-da11153b2473 |
-| win-london | photo-1513635269975-59663e0ac1ad |
+| win-capetown (flight card) | photo-1580060839134-75a5edca2e99 |
+| win-dubai (flight card) | photo-1518684079-3c830dcef090 |
+| win-maldives (flight card) | photo-1514282401047-d79a71a590e8 |
+| win-santorini (flight card) | photo-1613395877344-13d4a8e0d49e |
+| win-dubrovnik (flight card) | photo-1555990793-da11153b2473 |
+| win-london (flight card, My trips) | photo-1513635269975-59663e0ac1ad |
 | d-lisbon | photo-1585208798174-6cedd86e019a |
 | d-kyoto | photo-1493976040374-85c8e12f0c0e |
 | d-paris | photo-1502602898657-3e91760cbb34 |

@@ -42,6 +42,8 @@
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 7 8 6 8-6"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 8h16M4 16h10"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4c.6-.4.6-1.3 0-1.7l-10-6.4C8.9 4.3 8 4.8 8 5.6z"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
   </defs>
 </svg>
@@ -136,9 +138,19 @@
 
 <main id="top">
 
-  <!-- ============ HERO: the view from seat 14A ============ -->
+  <!-- ============ HERO: real footage from a window seat, descending into the clouds ============ -->
   <section class="hero" id="hero" aria-labelledby="heroTitle">
-    <div class="hero__cabin" aria-hidden="true"></div>
+    <div class="hero__media" aria-hidden="true">
+      <video class="hero__video" id="heroVideo" muted loop playsinline autoplay preload="metadata" disablepictureinpicture
+        poster="assets/video/hero-poster.webp"
+        data-src-wide="assets/video/hero-1600"
+        data-src-mid="assets/video/hero-720"
+        data-src-tall="assets/video/hero-portrait"
+        data-poster-tall="assets/video/hero-poster-portrait.webp">
+      </video>
+    </div>
+    <div class="hero__scrim" aria-hidden="true"></div>
+
     <div class="wrap hero__grid">
       <div class="hero__copy">
         <p class="hero__eyebrow"><span class="hero__seat">14A</span> The world is still wide open</p>
@@ -153,42 +165,36 @@
           <a class="btn btn--primary btn--lg" href="#search" id="heroFind">Find my flight <svg class="ico"><use href="#i-arrow-r"/></svg></a>
           <button class="btn btn--glass btn--lg" type="button" id="surprise"><svg class="ico"><use href="#i-spark"/></svg> Surprise me</button>
         </div>
-        <div class="hero__route" id="heroRoute" aria-live="polite">
-          <span class="hero__code">LOS</span>
-          <span class="hero__track" aria-hidden="true"><span class="hero__track-jet"><svg><use href="#i-plane"/></svg></span></span>
-          <span class="hero__code" id="heroRouteTo">CPT</span>
-          <span class="hero__route-meta"><span id="heroRouteStops">1 stop</span> · <span id="heroRouteDur">8h 45m</span></span>
-          <span class="hero__route-price">from <b id="heroRoutePrice" data-ngn="985000">₦985,000</b></span>
-        </div>
       </div>
 
-      <div class="hero__windows">
-        <div class="hero__placard" aria-hidden="true">
-          <svg class="ico ico--sm"><use href="#i-seat"/></svg> 14 <b>A</b>
-          <span class="hero__placard-light"></span>
-        </div>
-        <button class="window" id="window" type="button" aria-label="Show the next window view">
-          <span class="window__frame">
-            <span class="window__pane">
-              <img class="window__img is-current" id="winImgA" src="assets/img/win-capetown.webp" alt="Aerial view of Cape Town with Table Mountain behind the city and the stadium by the sea" width="800" height="1080">
-              <img class="window__img" id="winImgB" src="assets/img/win-dubai.webp" alt="" width="800" height="1080">
-              <span class="window__clouds"></span>
-              <span class="window__whoosh"></span>
-              <span class="window__glare"></span>
-              <span class="window__shade" id="shade"><span class="window__lip"></span></span>
+      <div class="hero__flight">
+        <div class="hero__slot" id="flightSlot"></div>
+        <aside class="hud" id="hud" aria-label="Featured flight">
+          <div class="hud__top">
+            <span class="hud__live"><i></i><span id="hudPhase">Cruising to</span></span>
+            <span class="hud__ctrls">
+              <button class="hud__next" id="heroPlay" type="button" aria-pressed="false" aria-label="Pause the background video"><svg class="ico ico--sm"><use href="#i-pause"/></svg></button>
+              <button class="hud__next" id="hudNext" type="button" aria-label="Show another destination"><svg class="ico ico--sm"><use href="#i-swapdate"/></svg></button>
             </span>
-          </span>
-        </button>
-        <div class="window window--ghost" aria-hidden="true">
-          <span class="window__frame">
-            <span class="window__pane">
-              <img class="window__img is-current" id="ghostImg" src="assets/img/win-capetown.webp" alt="" width="800" height="1080">
-              <span class="window__clouds"></span>
-              <span class="window__glare"></span>
-            </span>
-          </span>
-        </div>
-        <p class="hero__caption"><span class="hero__caption-dot"></span> <span id="heroCaption">Descending into Cape Town</span> <span class="hero__hint">Tap the window for another view</span></p>
+          </div>
+          <div class="hud__dest">
+            <img class="hud__img" id="hudImg" src="assets/img/win-capetown.webp" alt="" width="800" height="1080">
+            <div class="hud__name">
+              <b id="hudCity">Cape Town</b>
+              <span id="hudMeta">1 stop via JNB · 9h 35m</span>
+            </div>
+          </div>
+          <div class="hud__route" aria-hidden="true">
+            <span>LOS</span>
+            <span class="hud__bar"><span class="hud__fill" id="hudFill"></span><span class="hud__jet"><svg><use href="#i-plane"/></svg></span></span>
+            <span id="hudTo">CPT</span>
+          </div>
+          <dl class="hud__stats">
+            <div><dt>Altitude</dt><dd id="hudAlt">37,000 ft</dd></div>
+            <div><dt>Speed</dt><dd id="hudSpd">862 km/h</dd></div>
+            <div><dt>Fares from</dt><dd id="hudPrice" data-ngn="985000">₦985,000</dd></div>
+          </dl>
+        </aside>
       </div>
     </div>
   </section>
@@ -561,7 +567,7 @@
     </div>
     <div class="foot__mark" aria-hidden="true">ROAM<svg><use href="#i-plane"/></svg></div>
     <div class="foot__bottom">
-      <span>© 2026 ROAM. Fares shown are samples for illustration.</span>
+      <span>© 2026 ROAM. Fares shown are samples for illustration. Hero video: <a href="https://commons.wikimedia.org/wiki/File:Delta_A220_Sunset.webm" target="_blank" rel="noopener">“Delta A220 Sunset”</a> by Sea Cow, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, trimmed, looped and colour graded.</span>
       <nav aria-label="Legal"><a href="#help">Help</a><a href="#help">Booking support</a><a href="#help">Terms</a><a href="#help">Privacy</a></nav>
     </div>
   </div>
