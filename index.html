@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ROAM Flights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="ROAM: search flights from Lagos and beyond, compare a week of fares at a glance, and book the trip you keep daydreaming about.">
+<meta name="theme-color" content="#071026">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230D1B3E'/%3E%3Cpath fill='%23FF6B35' d='M26 16c0-.9-.8-1.6-1.7-1.6H18l-5-8h-2l2.5 8H8.4L6.6 12H5l1.1 4L5 20h1.6l1.8-2.4h5.1l-2.5 8h2l5-8h6.3c.9 0 1.7-.7 1.7-1.6z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@1&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 12c0-.8-.7-1.4-1.5-1.4H14L9.6 3.5H7.8l2.2 7.1H5.6L4 8.5H2.5l1 3.5-1 3.5H4l1.6-2.1h4.4l-2.2 7.1h1.8L14 13.4h5.5c.8 0 1.5-.6 1.5-1.4z"/></symbol>
+    <symbol id="i-arrow-ur" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-takeoff" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M4.5 13.5l2.6 2.1 13.1-4.2a1.7 1.7 0 0 0-1-3.2l-4 1.2-5.6-4.4-2.1.6 3.3 5-3.4 1-2-1.6-1.6.5z"/></symbol>
+    <symbol id="i-landing" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 20h18M5.4 5.3l.3 3.3 12.9 4.7a1.7 1.7 0 0 0 1.2-3.2l-3.9-1.5-1.8-6.9-2-.7.6 6-3.3-1.2-.6-2.5-1.6-.6z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+    <symbol id="i-seat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3.5v9.5a2 2 0 0 0 2 2h7l2.5 5.5M7 3.5h1.5l1.5 8.5h6M9.5 15l-2 5.5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9zM19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.4M19 13a10 10 0 0 0-2.6-1.8M2 9.5a14.5 14.5 0 0 1 4.6-2.8M22 9.5A14.5 14.5 0 0 0 11 5.6"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M2.5 20c.9-3.3 3.3-5 6.5-5s5.6 1.7 6.5 5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 15.4c1.6.7 2.8 2.3 3.4 4.6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M9 11v5M15 11v5"/></symbol>
+    <symbol id="i-swapdate" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15M5 19l7-7"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 8h16M4 16h10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#search">Skip to flight search</a>
+
+<!-- ============ NAVBAR: a floating boarding pass ============ -->
+<header class="nav" id="nav" data-mode="night">
+  <div class="nav__bar" id="navBar">
+    <a class="brand" href="#top" id="brand" aria-label="ROAM, back to top">
+      <span class="brand__word">ROAM</span>
+      <svg class="brand__flight" viewBox="0 0 64 34" aria-hidden="true">
+        <defs>
+          <mask id="brandTrailMask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="34">
+            <path class="brand__trail-reveal" d="M2 29 C 18 33, 36 27, 54 9" pathLength="1"/>
+          </mask>
+        </defs>
+        <path class="brand__trail" d="M2 29 C 18 33, 36 27, 54 9" mask="url(#brandTrailMask)"/>
+        <g class="brand__jet">
+          <use href="#i-plane" x="-8" y="-8" width="16" height="16"/>
+          <animateMotion id="brandFly" dur="1.5s" begin="0.35s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.2 1" path="M2 29 C 18 33, 36 27, 54 9"/>
+        </g>
+      </svg>
+    </a>
+
+    <span class="nav__perf" aria-hidden="true"></span>
+
+    <nav class="nav__links" id="navLinks" aria-label="Primary">
+      <svg class="nav__sky" id="navSky" aria-hidden="true">
+        <defs>
+          <mask id="navTrailMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <path id="navTrailReveal" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+          </mask>
+        </defs>
+        <path id="navTrail" class="nav__trail" mask="url(#navTrailMask)"/>
+      </svg>
+      <span class="nav__jet" id="navJet" aria-hidden="true"><svg><use href="#i-plane"/></svg></span>
+      <a class="nav__link is-active" href="#search" data-spy="search" aria-current="true">Flights</a>
+      <a class="nav__link" href="#explore" data-spy="explore">Explore</a>
+      <a class="nav__link" href="#departures" data-spy="departures">Deals</a>
+      <a class="nav__link" href="#trips" data-spy="trips">My trips</a>
+      <a class="nav__link" href="#help" data-spy="help">Help</a>
+    </nav>
+
+    <span class="nav__perf nav__perf--2" aria-hidden="true"></span>
+
+    <div class="nav__tools">
+      <div class="nav__clock" title="Local time around the network">
+        <span class="sr-only" id="clockSr">Local time in Lagos</span>
+        <div class="flaps flaps--nav" id="navClock" aria-hidden="true"></div>
+      </div>
+      <div class="currency" id="currency">
+        <button class="currency__btn" id="currencyBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Currency: NGN">
+          <span id="currencyLabel">NGN</span>
+          <svg class="ico ico--sm"><use href="#i-chev"/></svg>
+        </button>
+        <ul class="currency__menu" id="currencyMenu" role="listbox" aria-label="Choose currency" hidden>
+          <li role="option" data-cur="NGN" aria-selected="true"><b>NGN</b><span>Nigerian naira</span></li>
+          <li role="option" data-cur="USD" aria-selected="false"><b>USD</b><span>US dollar</span></li>
+          <li role="option" data-cur="GBP" aria-selected="false"><b>GBP</b><span>British pound</span></li>
+          <li role="option" data-cur="EUR" aria-selected="false"><b>EUR</b><span>Euro</span></li>
+        </ul>
+      </div>
+      <a class="btn-signin" href="#trips"><svg class="ico ico--sm"><use href="#i-user"/></svg><span>Sign in</span></a>
+      <button class="nav__burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        <svg class="ico"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+
+    <span class="nav__progress" aria-hidden="true"><span class="nav__progress-fill" id="navProgress"></span></span>
+  </div>
+</header>
+
+<!-- Mobile menu: a departures board -->
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="menu__inner">
+    <div class="menu__head">
+      <span class="menu__title">Departures</span>
+      <button class="menu__close" id="menuClose" type="button" aria-label="Close menu"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="menu__cols" aria-hidden="true"><span>Gate</span><span>Destination</span><span></span></div>
+    <ul class="menu__list">
+      <li><a href="#search" data-label="FLIGHTS"><span class="menu__gate">A1</span><span class="flaps flaps--menu"></span><span class="sr-only">Flights</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+      <li><a href="#explore" data-label="EXPLORE"><span class="menu__gate">A2</span><span class="flaps flaps--menu"></span><span class="sr-only">Explore</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+      <li><a href="#departures" data-label="DEALS"><span class="menu__gate">A3</span><span class="flaps flaps--menu"></span><span class="sr-only">Deals</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+      <li><a href="#trips" data-label="MY TRIPS"><span class="menu__gate">B1</span><span class="flaps flaps--menu"></span><span class="sr-only">My trips</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+      <li><a href="#help" data-label="HELP"><span class="menu__gate">B2</span><span class="flaps flaps--menu"></span><span class="sr-only">Help</span><svg class="ico"><use href="#i-arrow-r"/></svg></a></li>
+    </ul>
+    <a class="btn btn--primary btn--block" href="#trips">Sign in to My trips</a>
+  </div>
+</div>
+
+<main id="top">
+
+  <!-- ============ HERO: the view from seat 14A ============ -->
+  <section class="hero" id="hero" aria-labelledby="heroTitle">
+    <div class="hero__cabin" aria-hidden="true"></div>
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="hero__eyebrow"><span class="hero__seat">14A</span> The world is still wide open</p>
+        <h1 class="hero__title" id="heroTitle">
+          <span class="hero__line">Somewhere new</span>
+          <span class="hero__line"><em>starts in</em></span>
+          <span class="sr-only" id="heroCitySr">Cape Town</span>
+        </h1>
+        <div class="flaps flaps--hero" id="heroBoard" aria-hidden="true"></div>
+        <p class="hero__lede">Find a flight and make a little room for adventure. See a whole week of fares at once and book the day that costs less.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" href="#search" id="heroFind">Find my flight <svg class="ico"><use href="#i-arrow-r"/></svg></a>
+          <button class="btn btn--glass btn--lg" type="button" id="surprise"><svg class="ico"><use href="#i-spark"/></svg> Surprise me</button>
+        </div>
+        <div class="hero__route" id="heroRoute" aria-live="polite">
+          <span class="hero__code">LOS</span>
+          <span class="hero__track" aria-hidden="true"><span class="hero__track-jet"><svg><use href="#i-plane"/></svg></span></span>
+          <span class="hero__code" id="heroRouteTo">CPT</span>
+          <span class="hero__route-meta"><span id="heroRouteStops">1 stop</span> · <span id="heroRouteDur">8h 45m</span></span>
+          <span class="hero__route-price">from <b id="heroRoutePrice" data-ngn="985000">₦985,000</b></span>
+        </div>
+      </div>
+
+      <div class="hero__windows">
+        <div class="hero__placard" aria-hidden="true">
+          <svg class="ico ico--sm"><use href="#i-seat"/></svg> 14 <b>A</b>
+          <span class="hero__placard-light"></span>
+        </div>
+        <button class="window" id="window" type="button" aria-label="Show the next window view">
+          <span class="window__frame">
+            <span class="window__pane">
+              <img class="window__img is-current" id="winImgA" src="assets/img/win-capetown.webp" alt="Aerial view of Cape Town with Table Mountain behind the city and the stadium by the sea" width="800" height="1080">
+              <img class="window__img" id="winImgB" src="assets/img/win-dubai.webp" alt="" width="800" height="1080">
+              <span class="window__clouds"></span>
+              <span class="window__whoosh"></span>
+              <span class="window__glare"></span>
+              <span class="window__shade" id="shade"><span class="window__lip"></span></span>
+            </span>
+          </span>
+        </button>
+        <div class="window window--ghost" aria-hidden="true">
+          <span class="window__frame">
+            <span class="window__pane">
+              <img class="window__img is-current" id="ghostImg" src="assets/img/win-capetown.webp" alt="" width="800" height="1080">
+              <span class="window__clouds"></span>
+              <span class="window__glare"></span>
+            </span>
+          </span>
+        </div>
+        <p class="hero__caption"><span class="hero__caption-dot"></span> <span id="heroCaption">Descending into Cape Town</span> <span class="hero__hint">Tap the window for another view</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SEARCH: a boarding pass ============ -->
+  <section class="search" id="search" aria-label="Search flights">
+    <div class="wrap">
+      <form class="pass" id="searchForm" novalidate autocomplete="off">
+        <div class="pass__main">
+          <div class="pass__top">
+            <div class="seg" id="tripType" role="radiogroup" aria-label="Trip type">
+              <span class="seg__pill" aria-hidden="true"></span>
+              <button type="button" role="radio" aria-checked="true" data-trip="return" class="is-on">Round trip</button>
+              <button type="button" role="radio" aria-checked="false" data-trip="oneway">One way</button>
+              <button type="button" role="radio" aria-checked="false" data-trip="multi">Multi-city</button>
+            </div>
+            <div class="pass__opts">
+              <div class="dd" id="paxDD">
+                <button type="button" class="dd__btn" aria-expanded="false" aria-controls="paxPanel"><svg class="ico ico--sm"><use href="#i-user"/></svg><span id="paxLabel">1 adult</span><svg class="ico ico--xs"><use href="#i-chev"/></svg></button>
+                <div class="dd__panel dd__panel--pax" id="paxPanel" hidden>
+                  <div class="pax" data-key="adults"><div><b>Adults</b><span>12 years and over</span></div><div class="pax__ctl"><button type="button" data-d="-1" aria-label="Fewer adults">−</button><output aria-live="polite">1</output><button type="button" data-d="1" aria-label="More adults">+</button></div></div>
+                  <div class="pax" data-key="children"><div><b>Children</b><span>2 to 11 years</span></div><div class="pax__ctl"><button type="button" data-d="-1" aria-label="Fewer children">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="More children">+</button></div></div>
+                  <div class="pax" data-key="infants"><div><b>Infants</b><span>Under 2, on a lap</span></div><div class="pax__ctl"><button type="button" data-d="-1" aria-label="Fewer infants">−</button><output aria-live="polite">0</output><button type="button" data-d="1" aria-label="More infants">+</button></div></div>
+                  <button type="button" class="btn btn--primary btn--sm btn--block dd__done">Done</button>
+                </div>
+              </div>
+              <div class="dd" id="cabinDD">
+                <button type="button" class="dd__btn" aria-expanded="false" aria-controls="cabinPanel"><svg class="ico ico--sm"><use href="#i-seat"/></svg><span id="cabinLabel">Economy</span><svg class="ico ico--xs"><use href="#i-chev"/></svg></button>
+                <ul class="dd__panel dd__panel--list" id="cabinPanel" role="listbox" aria-label="Cabin class" hidden>
+                  <li role="option" aria-selected="true" data-cabin="Economy">Economy</li>
+                  <li role="option" aria-selected="false" data-cabin="Premium economy">Premium economy</li>
+                  <li role="option" aria-selected="false" data-cabin="Business">Business</li>
+                  <li role="option" aria-selected="false" data-cabin="First">First</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="pass__fields" id="legMain">
+            <div class="pair">
+            <div class="field field--place" id="fieldFrom">
+              <svg class="field__ico"><use href="#i-takeoff"/></svg>
+              <label class="field__label" for="fromInput">From</label>
+              <input class="field__input" id="fromInput" type="text" value="Lagos" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fromList" spellcheck="false">
+              <span class="field__sub" id="fromSub">LOS · Murtala Muhammed Intl</span>
+              <ul class="ac" id="fromList" role="listbox" aria-label="Departure airports" hidden></ul>
+            </div>
+            <button type="button" class="swap" id="swap" aria-label="Swap departure and destination"><svg class="ico"><use href="#i-swap"/></svg></button>
+            <div class="field field--place" id="fieldTo">
+              <svg class="field__ico"><use href="#i-landing"/></svg>
+              <label class="field__label" for="toInput">To</label>
+              <input class="field__input" id="toInput" type="text" value="London" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="toList" spellcheck="false">
+              <span class="field__sub" id="toSub">LHR · Heathrow</span>
+              <ul class="ac" id="toList" role="listbox" aria-label="Destination airports" hidden></ul>
+            </div>
+            </div>
+            <div class="field field--date" id="fieldDepart">
+              <svg class="field__ico"><use href="#i-cal"/></svg>
+              <label class="field__label" for="departInput">Depart</label>
+              <span class="field__value" id="departText">Mon 14 Dec</span>
+              <span class="field__sub" id="departSub">2026</span>
+              <input class="field__date" id="departInput" type="date" value="2026-12-14" min="2026-11-26">
+            </div>
+            <div class="field field--date" id="fieldReturn">
+              <svg class="field__ico"><use href="#i-cal"/></svg>
+              <label class="field__label" for="returnInput">Return</label>
+              <span class="field__value" id="returnText">Mon 21 Dec</span>
+              <span class="field__sub" id="returnSub">7 nights</span>
+              <input class="field__date" id="returnInput" type="date" value="2026-12-21" min="2026-11-26">
+            </div>
+          </div>
+
+          <div class="pass__fields pass__fields--leg2" id="leg2" hidden>
+            <div class="pair">
+            <div class="field field--place field--static">
+              <svg class="field__ico"><use href="#i-takeoff"/></svg>
+              <label class="field__label" for="leg2From">Leg 2 from</label>
+              <input class="field__input" id="leg2From" type="text" value="London" readonly>
+              <span class="field__sub" id="leg2FromSub">LHR · Heathrow</span>
+            </div>
+            <span class="swap swap--ghost" aria-hidden="true"><svg class="ico"><use href="#i-arrow-r"/></svg></span>
+            <div class="field field--place field--static">
+              <svg class="field__ico"><use href="#i-landing"/></svg>
+              <label class="field__label" for="leg2To">Leg 2 to</label>
+              <input class="field__input" id="leg2To" type="text" value="Paris" readonly>
+              <span class="field__sub">CDG · Charles de Gaulle</span>
+            </div>
+            </div>
+            <div class="field field--date">
+              <svg class="field__ico"><use href="#i-cal"/></svg>
+              <label class="field__label" for="leg2Date">Depart</label>
+              <span class="field__value" id="leg2Text">Fri 18 Dec</span>
+              <span class="field__sub">2026</span>
+              <input class="field__date" id="leg2Date" type="date" value="2026-12-18" min="2026-11-26">
+            </div>
+            <button type="button" class="field field--add" id="addLeg"><span>+ Add another flight</span><span class="field__sub">Up to 5 legs</span></button>
+          </div>
+
+          <div class="pass__bottom">
+            <label class="check"><input type="checkbox" id="flexDates" checked><span class="check__box"><svg><use href="#i-check"/></svg></span> Flexible dates <em>±3 days</em></label>
+            <label class="check"><input type="checkbox" id="directOnly"><span class="check__box"><svg><use href="#i-check"/></svg></span> Direct flights only</label>
+            <span class="pass__note">Prices include taxes and fees.</span>
+          </div>
+        </div>
+
+        <div class="pass__stub">
+          <div class="stub__head"><span>Boarding pass</span><span class="stub__class" id="stubClass">Economy</span></div>
+          <div class="stub__route">
+            <span class="stub__code" id="stubFrom">LOS</span>
+            <span class="stub__line" aria-hidden="true"><svg><use href="#i-plane"/></svg></span>
+            <span class="stub__code" id="stubTo">LHR</span>
+          </div>
+          <dl class="stub__meta">
+            <div><dt>Date</dt><dd id="stubDate">14 DEC</dd></div>
+            <div><dt>Seat</dt><dd>14A</dd></div>
+            <div><dt>Pax</dt><dd id="stubPax">1</dd></div>
+          </dl>
+          <button type="submit" class="btn btn--search" id="searchBtn">
+            <span class="btn__label">Search flights</span>
+            <svg class="ico"><use href="#i-arrow-ur"/></svg>
+          </button>
+          <span class="barcode" aria-hidden="true"></span>
+        </div>
+      </form>
+      <p class="search__error" id="searchError" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- Route ticker -->
+  <div class="ticker" aria-label="Popular routes from Lagos">
+    <div class="ticker__track" id="ticker"></div>
+  </div>
+
+  <!-- ============ FLEXIBLE DATES ============ -->
+  <section class="flex" id="flex" aria-labelledby="flexTitle">
+    <div class="wrap flex__grid">
+      <div class="flex__copy reveal">
+        <p class="sign"><span class="sign__ico"><svg><use href="#i-cal"/></svg></span>Flexible dates</p>
+        <h2 class="h2" id="flexTitle">A little flexibility. <br>A very different fare.</h2>
+        <p class="lead">Fares change every day. Move your trip a day either way and you could pay far less for the same seat. The calendar shows the whole week, so you can choose with the numbers in front of you.</p>
+        <p class="flex__saving" id="flexSaving" aria-live="polite"></p>
+        <button class="link-arrow" type="button" id="useCheapest">Use the cheapest day <svg class="ico ico--sm"><use href="#i-arrow-ur"/></svg></button>
+      </div>
+      <div class="cal reveal" id="cal">
+        <div class="cal__head">
+          <div>
+            <p class="cal__route" id="calRoute">LOS → LHR · Return · Economy</p>
+            <p class="cal__week" id="calWeek">14 – 20 Dec 2026</p>
+          </div>
+          <div class="cal__nav">
+            <button type="button" id="calPrev" aria-label="Previous week"><svg class="ico ico--sm"><use href="#i-arrow-l"/></svg></button>
+            <button type="button" id="calNext" aria-label="Next week"><svg class="ico ico--sm"><use href="#i-arrow-r"/></svg></button>
+          </div>
+        </div>
+        <div class="cal__days" id="calDays" role="radiogroup" aria-label="Choose a departure day"></div>
+        <div class="cal__foot">
+          <span><i class="cal__key cal__key--low"></i>Lowest this week</span>
+          <span><i class="cal__key cal__key--sel"></i>Your date</span>
+          <span class="cal__fine">Per adult, return, taxes included. Sample fares.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DESTINATIONS ============ -->
+  <section class="explore" id="explore" aria-labelledby="exploreTitle">
+    <div class="wrap">
+      <div class="explore__head">
+        <div class="reveal">
+          <p class="sign"><span class="sign__ico"><svg><use href="#i-globe"/></svg></span>Destinations</p>
+          <h2 class="h2" id="exploreTitle">Where curiosity takes you.</h2>
+        </div>
+        <div class="tabs reveal" id="tabs" role="tablist" aria-label="Trip styles">
+          <button role="tab" aria-selected="true" aria-controls="bento" id="tab-city" data-tab="city">City breaks</button>
+          <button role="tab" aria-selected="false" aria-controls="bento" id="tab-coast" data-tab="coast" tabindex="-1">Coastal escapes</button>
+          <button role="tab" aria-selected="false" aria-controls="bento" id="tab-weekend" data-tab="weekend" tabindex="-1">Long weekends</button>
+          <button role="tab" aria-selected="false" aria-controls="bento" id="tab-wild" data-tab="wild" tabindex="-1">Wild places</button>
+          <span class="tabs__bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="bento" id="bento" role="tabpanel" aria-labelledby="tab-city"></div>
+    </div>
+  </section>
+
+  <!-- ============ DEPARTURES BOARD ============ -->
+  <section class="deps" id="departures" aria-labelledby="depsTitle">
+    <div class="wrap">
+      <div class="deps__head">
+        <div class="reveal">
+          <p class="sign sign--dark"><span class="sign__ico"><svg><use href="#i-takeoff"/></svg></span>Departures · Lagos</p>
+          <h2 class="h2" id="depsTitle">Leaving Lagos soon.</h2>
+          <p class="lead">A rolling board of fares worth catching. Tap any row to load it into your search.</p>
+        </div>
+        <div class="deps__clock reveal">
+          <span>LOS local time</span>
+          <b id="depsClock">--:--</b>
+        </div>
+      </div>
+      <div class="solari reveal" id="solari" role="table" aria-label="Fare deals departing Lagos">
+        <div class="solari__row solari__row--head" role="row">
+          <span role="columnheader">Time</span>
+          <span role="columnheader">Destination</span>
+          <span role="columnheader" class="col-via">Via</span>
+          <span role="columnheader">Fare from</span>
+          <span role="columnheader">Status</span>
+        </div>
+        <div id="solariBody" role="rowgroup"></div>
+      </div>
+      <p class="deps__note">Sample fares per adult, return, in your selected currency.</p>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="results" id="results" aria-labelledby="resultsTitle">
+    <div class="wrap results__grid">
+      <div class="results__side reveal">
+        <p class="sign"><span class="sign__ico"><svg><use href="#i-plane"/></svg></span>Flight results</p>
+        <h2 class="h2" id="resultsTitle">Your flight. <br>Your priorities.</h2>
+        <p class="lead">Sort by what matters on this trip. Each fare shows the full price with bags and changes spelled out.</p>
+        <p class="results__route" id="resultsRoute">LOS → LHR · 14 – 21 Dec · 1 adult · Economy</p>
+        <div class="sort" id="sort" role="radiogroup" aria-label="Sort flights">
+          <span class="sort__pill" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-sort="best" class="is-on">Recommended</button>
+          <button type="button" role="radio" aria-checked="false" data-sort="price">Cheapest</button>
+          <button type="button" role="radio" aria-checked="false" data-sort="fast">Fastest</button>
+          <button type="button" role="radio" aria-checked="false" data-sort="stops">Fewest stops</button>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="trackPrice">
+          <span class="toggle__track"><span class="toggle__thumb"></span></span>
+          <span><b>Track prices</b><small>Get an alert when this route drops</small></span>
+        </label>
+      </div>
+      <div class="results__list" id="resultsList" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ MY TRIPS ============ -->
+  <section class="trips" id="trips" aria-labelledby="tripsTitle">
+    <div class="wrap trips__grid">
+      <div class="trips__visual" aria-hidden="true">
+        <figure class="trips__photo">
+          <img src="assets/img/promo-departures.webp" alt="" width="900" height="1100" loading="lazy">
+        </figure>
+        <div class="phone">
+          <div class="phone__screen">
+            <div class="phone__status"><span>9:41</span><span class="phone__notch"></span><span>5G</span></div>
+            <div class="app">
+              <div class="app__top"><span class="app__logo">ROAM</span><span class="app__avatar">AO</span></div>
+              <p class="app__h">My trips</p>
+              <div class="app__trip">
+                <img src="assets/img/win-london.webp" alt="" loading="lazy">
+                <div class="app__trip-body">
+                  <span class="app__chip"><i></i> On time</span>
+                  <b>Lagos <svg><use href="#i-plane"/></svg> London</b>
+                  <small>Mon 14 Dec · 23:05 · 1 adult</small>
+                </div>
+              </div>
+              <div class="app__steps">
+                <span class="is-done">Check-in</span>
+                <span class="is-done">Bag drop</span>
+                <span class="is-now">Security</span>
+                <span>Board</span>
+              </div>
+              <div class="app__pass">
+                <div>
+                  <small>Gate</small><b>B12</b>
+                </div>
+                <div>
+                  <small>Boards</small><b>22:25</b>
+                </div>
+                <div>
+                  <small>Seat</small><b>14A</b>
+                </div>
+                <span class="app__qr"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="toast-card" id="gateToast">
+          <span class="toast-card__ico"><svg><use href="#i-bell"/></svg></span>
+          <span><b>Gate change</b><small>Your flight now leaves from B7. About a 6 min walk.</small></span>
+        </div>
+        <div class="mini-pass">
+          <span class="mini-pass__head">Boarding pass <svg><use href="#i-plane"/></svg></span>
+          <span class="mini-pass__route">LOS <i></i> LHR</span>
+          <span class="mini-pass__bar"></span>
+        </div>
+      </div>
+      <div class="trips__copy reveal">
+        <p class="sign sign--dark"><span class="sign__ico"><svg><use href="#i-bag"/></svg></span>My trips</p>
+        <h2 class="h2" id="tripsTitle">Booked. Organised. Ready to go.</h2>
+        <p class="lead">Keep your bookings, traveller details and trip updates together, so the only thing left to remember is your passport.</p>
+        <ul class="feats">
+          <li><span class="feats__ico"><svg><use href="#i-bell"/></svg></span><div><b>Gate and delay alerts</b><span>Changes land on your phone as soon as the airline announces them.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-wifi-off"/></svg></span><div><b>Boarding passes offline</b><span>Saved to your phone and ready at security, even with no signal.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-users"/></svg></span><div><b>Every traveller in one place</b><span>Passport details saved once and filled in for every booking.</span></div></li>
+          <li><span class="feats__ico"><svg><use href="#i-share"/></svg></span><div><b>Share the plan</b><span>Send your full itinerary to family with a single link.</span></div></li>
+        </ul>
+        <div class="trips__cta">
+          <a class="btn btn--paper btn--lg" href="#top">Explore My trips <svg class="ico"><use href="#i-arrow-ur"/></svg></a>
+          <a class="btn btn--glass btn--lg" href="#help">Manage a booking</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SEND-OFF ============ -->
+  <section class="sendoff" aria-labelledby="sendoffTitle">
+    <img class="sendoff__bg" src="assets/img/news-contrail.webp" alt="" width="1920" height="960" loading="lazy">
+    <div class="wrap sendoff__grid">
+      <div class="sendoff__head reveal">
+        <h2 class="sendoff__title" id="sendoffTitle">Go somewhere <br>you will <em>remember.</em></h2>
+        <svg class="sendoff__swoosh" viewBox="0 0 240 80" aria-hidden="true">
+          <defs>
+            <mask id="sendoffMask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="80">
+              <path class="sendoff__reveal" d="M4 66 C 60 82, 130 70, 176 40 S 222 12, 230 10" pathLength="1"/>
+            </mask>
+          </defs>
+          <path class="sendoff__trail" d="M4 66 C 60 82, 130 70, 176 40 S 222 12, 230 10" mask="url(#sendoffMask)"/>
+          <g class="sendoff__jet">
+            <use href="#i-plane" x="-11" y="-11" width="22" height="22"/>
+            <animateMotion id="sendoffFly" dur="2.2s" begin="0.2s" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.4 0 0.2 1" path="M4 66 C 60 82, 130 70, 176 40 S 222 12, 230 10"/>
+          </g>
+        </svg>
+      </div>
+      <form class="news reveal" id="newsForm" novalidate>
+        <label class="news__label" for="newsEmail">Travel ideas and fare drops, twice a month.</label>
+        <div class="news__row">
+          <div class="news__field">
+            <svg class="ico ico--sm"><use href="#i-mail"/></svg>
+            <input id="newsEmail" type="email" inputmode="email" placeholder="Enter your email" autocomplete="email" required>
+          </div>
+          <button class="btn btn--primary" type="submit">Subscribe <svg class="ico ico--sm"><use href="#i-arrow-ur"/></svg></button>
+        </div>
+        <p class="news__msg" id="newsMsg" aria-live="polite">Unsubscribe any time with one click.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="help">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div class="foot__brand">
+        <a class="brand brand--foot" href="#top" aria-label="ROAM, back to top"><span class="brand__word">ROAM</span><svg class="ico"><use href="#i-plane"/></svg></a>
+        <p>Flight search for people who would rather be somewhere else. Compare, choose, go.</p>
+      </div>
+      <nav class="foot__col" aria-label="Book">
+        <b>Book</b>
+        <a href="#search">Flights</a>
+        <a href="#flex">Flexible dates</a>
+        <a href="#explore">Destinations</a>
+        <a href="#departures">Departures board</a>
+      </nav>
+      <nav class="foot__col" aria-label="Support">
+        <b>Support</b>
+        <a href="#help">Help centre</a>
+        <a href="#help">Booking support</a>
+        <a href="#help">Refunds and changes</a>
+        <a href="#help">Baggage guide</a>
+      </nav>
+      <nav class="foot__col" aria-label="Company">
+        <b>Company</b>
+        <a href="#help">About ROAM</a>
+        <a href="#help">Careers</a>
+        <a href="#help">Press</a>
+        <a href="#help">Contact</a>
+      </nav>
+    </div>
+    <div class="foot__mark" aria-hidden="true">ROAM<svg><use href="#i-plane"/></svg></div>
+    <div class="foot__bottom">
+      <span>© 2026 ROAM. Fares shown are samples for illustration.</span>
+      <nav aria-label="Legal"><a href="#help">Help</a><a href="#help">Booking support</a><a href="#help">Terms</a><a href="#help">Privacy</a></nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+<script src="assets/js/data.js" defer></script>
+<script src="assets/js/splitflap.js" defer></script>
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>
