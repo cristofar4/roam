@@ -100,7 +100,7 @@
     from: 'LOS', to: 'LHR',
     depart: firstDepart, ret: addDays(firstDepart, 7),
     trip: 'return', pax: { adults: 1, children: 0, infants: 0 }, cabin: 'Economy',
-    currency: 'NGN', sort: 'best', direct: false, calStart: firstDepart,
+    currency: 'NGN', sort: 'best', direct: false, flex: true, calStart: firstDepart,
     legs: [], // multi-city flights 2 to 5: { from, to, date, fromAuto }
     tried: false // true once a search was submitted, so missing fields get flagged
   };
@@ -678,7 +678,7 @@
     input.addEventListener('change', function () {
       if (!input.value) return;
       var d = fromIso(input.value);
-      if (key === 'depart') { shiftDepart(d); state.calStart = d; }
+      if (key === 'depart') { shiftDepart(d); autoCalStart(); }
       else state.ret = d;
       refresh();
     });
@@ -859,7 +859,7 @@
     setTimeout(function () {
       btn.classList.remove('is-loading');
       label.textContent = 'Search flights';
-      state.calStart = state.depart;
+      autoCalStart();
       renderCal();
       renderResults();
       document.getElementById('results').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -930,10 +930,11 @@
     var selDay = days.filter(function (x) { return sameDay(x.d, state.depart); })[0];
     var box = $('#flexSaving');
     var ico = '<svg class="ico" aria-hidden="true"><use href="#i-swapdate"/></svg>';
+    var near = state.flex && Math.abs(nightsBetween(state.depart, calLowest.d)) <= 3;
     if (selDay && selDay.p > min) {
-      box.innerHTML = ico + '<span>Fly <b>' + nice(calLowest.d) + '</b> instead of ' + nice(selDay.d) + ' and save <b>' + money(selDay.p - min) + '</b> per adult.</span>';
+      box.innerHTML = ico + '<span>Fly <b>' + nice(calLowest.d) + '</b> instead of ' + nice(selDay.d) + ' and save <b>' + money(selDay.p - min) + '</b> per adult' + (near ? ' (±3 days)' : '') + '.</span>';
     } else if (selDay) {
-      box.innerHTML = ico + '<span>Good timing. <b>' + nice(selDay.d) + '</b> already has the lowest fare this week.</span>';
+      box.innerHTML = ico + '<span>Good timing. <b>' + nice(selDay.d) + '</b> already has the lowest fare ' + (state.flex ? 'within ±3 days' : 'this week') + '.</span>';
     } else {
       box.innerHTML = ico + '<span>Lowest fare this week: <b>' + nice(calLowest.d) + '</b> at <b>' + money(min) + '</b> per adult.</span>';
     }
@@ -946,6 +947,17 @@
       toast('Departure moved to ' + nice(d) + '.' + tail, 'i-cal');
     }
   }
+  // "Flexible dates ±3 days": centre the calendar on the departure date, or start on it
+  function autoCalStart() {
+    var start = state.flex ? addDays(state.depart, -3) : state.depart;
+    state.calStart = start < today ? today : start;
+  }
+  $('#flexDates').addEventListener('change', function () {
+    state.flex = this.checked;
+    autoCalStart();
+    renderCal();
+    toast(state.flex ? 'Flexible dates on: the fare calendar shows 3 days either side of ' + nice(state.depart) + '.' : 'Flexible dates off: the fare calendar starts on ' + nice(state.depart) + '.', 'i-cal');
+  });
   calDays.addEventListener('click', function (e) {
     var b = e.target.closest('.day');
     if (b) moveDepart(fromIso(b.dataset.date), true);
@@ -1602,6 +1614,8 @@
   curLabel.textContent = state.currency;
   $$('li', curMenu).forEach(function (li) { li.setAttribute('aria-selected', String(li.dataset.cur === state.currency)); });
 
+  state.flex = $('#flexDates').checked;
+  autoCalStart();
   syncUI();
   renderPax();
   buildTicker();
