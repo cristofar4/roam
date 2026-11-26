@@ -24,15 +24,24 @@ body.auth::before { background: var(--paper); }
 .auth-top { border-bottom: 1px solid var(--line); background: rgba(248, 246, 241, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; }
 .auth-top__in { display: flex; align-items: center; justify-content: space-between; height: 76px; }
 .brand--auth { color: var(--ink); }
+/* header switch: a navy fill sweeps in and the letters flip like a departures board */
 .auth-switch {
-  display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 11px;
+  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 11px;
   box-shadow: inset 0 0 0 1.5px var(--ink); font: 700 16px/1 var(--f-body); color: var(--ink);
-  transition: background-color 0.25s, color 0.25s, transform 0.25s var(--ease);
+  transition: color 0.3s, transform 0.25s var(--ease);
 }
-.auth-switch:hover { background: var(--navy); color: #fff; transform: translateY(-1px); }
+.auth-switch::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--navy); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.45s var(--ease); }
+.auth-switch:hover, .auth-switch:focus-visible { color: #fff; transform: translateY(-1px); }
+.auth-switch:hover::before, .auth-switch:focus-visible::before { transform: none; }
+
+/* letters split by auth.js; each one flips over in turn */
+.flip-word { display: inline-flex; perspective: 260px; pointer-events: none; }
+.flip-word > span { display: inline-block; white-space: pre; transform-origin: 50% 55%; }
+.is-flipping .flip-word > span { animation: letterFlip 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both; animation-delay: calc(var(--i) * 30ms); }
+@keyframes letterFlip { 0% { transform: rotateX(0); } 45% { transform: rotateX(-90deg); opacity: 0.35; } 46% { transform: rotateX(90deg); opacity: 0.35; } 100% { transform: rotateX(0); opacity: 1; } }
 
 /* ---------- layout ---------- */
-.auth-main { padding-top: 26px; }
+.auth-main { padding-top: 26px; overflow-x: clip; }
 .auth-back { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 16px; font-weight: 600; color: var(--ink); }
 .auth-back .ico { transition: transform 0.3s var(--ease); }
 .auth-back:hover .ico { transform: translateX(-4px); }
@@ -184,7 +193,8 @@ html.auth-skip-intro .member-pass { animation: passFloat 7s ease-in-out infinite
 .auth-title { margin: 16px 0 10px; font: 800 clamp(40px, 4.3vw, 64px)/1 var(--f-display); letter-spacing: -0.045em; text-wrap: balance; }
 .auth-sub { font-size: 19px; line-height: 1.5; color: var(--ink-2); }
 
-/* Google button: a slow colour ring and a little hop of the G */
+/* Google: the G sits in a cabin window ringed by a turbine fan that spools up.
+   The G itself is never moved or altered. */
 .btn-google {
   position: relative; isolation: isolate; display: block; width: 100%; height: 58px; margin-top: 28px; padding: 0;
   border: 0; border-radius: 14px; background: transparent; color: var(--ink); overflow: hidden;
@@ -199,11 +209,27 @@ html.auth-skip-intro .member-pass { animation: passFloat 7s ease-in-out infinite
 .btn-google:hover::before, .btn-google:focus-visible::before, .btn-google.is-pressed::before { opacity: 1; }
 .btn-google:hover::after, .btn-google:focus-visible::after, .btn-google.is-pressed::after { inset: 2px; border-radius: 12px; box-shadow: none; }
 .btn-google:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(13, 27, 62, 0.4); }
+.btn-google:active { transform: translateY(0) scale(0.99); }
 .btn-google__in { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; font: 700 17px/1 var(--f-body); }
-.g-logo { width: 24px; height: 24px; flex: none; }
-.btn-google:hover .g-logo, .btn-google.is-pressed .g-logo { animation: gHop 0.7s var(--ease); }
+.btn-google__label { transition: transform 0.4s var(--ease); }
+.btn-google:hover .btn-google__label { transform: translateX(3px); }
+.g-port { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 5px rgba(13, 27, 62, 0.14); }
+.g-logo { position: relative; z-index: 1; width: 20px; height: 20px; flex: none; }
+.g-port__ring { position: absolute; inset: -5px; border-radius: 50%; animation: fanTurn 10s linear infinite; }
+.g-port__fan {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(#4285f4 0 25%, #34a853 0 50%, #fbbc05 0 75%, #ea4335 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)), repeating-conic-gradient(#000 0 13deg, transparent 13deg 22.5deg);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)), repeating-conic-gradient(#000 0 13deg, transparent 13deg 22.5deg);
+  mask-composite: intersect;
+  animation: fanTurn 0.8s linear infinite paused;
+  transition: filter 0.3s;
+}
+.btn-google:hover .g-port__fan, .btn-google:focus-visible .g-port__fan { animation-play-state: running; filter: drop-shadow(0 0 3px rgba(66, 133, 244, 0.45)); }
+.btn-google.is-pressed .g-port__fan { animation-duration: 0.3s; animation-play-state: running; }
+@keyframes fanTurn { to { transform: rotate(1turn); } }
 @keyframes gspin { to { --ga: 360deg; } }
-@keyframes gHop { 0% { transform: none; } 35% { transform: translateY(-5px) rotate(-18deg) scale(1.12); } 65% { transform: translateY(1px) rotate(6deg); } 100% { transform: none; } }
 .ripple { position: absolute; z-index: 0; border-radius: 50%; background: rgba(66, 133, 244, 0.22); transform: scale(0); pointer-events: none; animation: rippleOut 0.7s ease-out forwards; }
 @keyframes rippleOut { to { transform: scale(1); opacity: 0; } }
 
@@ -268,30 +294,57 @@ html.auth-skip-intro .member-pass { animation: passFloat 7s ease-in-out infinite
 .auth-panel-note--google { margin-top: 12px; }
 #forgotPanel { flex-direction: column; gap: 8px; }
 
-/* submit: a shine on hover, a runway while it works */
+/* primary action: a ticket with a tear-off stub.
+   Hover: the stub starts to tear. Submit: it rips off and the plane takes off.
+   Done: the stub comes back as a green check. */
 .btn-submit {
-  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; height: 60px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--runway); color: #fff;
-  font: 800 18px/1 var(--f-body); box-shadow: 0 16px 30px -14px rgba(36, 87, 255, 0.85);
-  transition: transform 0.25s var(--ease), background-color 0.3s, box-shadow 0.3s;
+  --stubw: 66px; --n: 8px;
+  position: relative; display: flex; width: 100%; height: 60px; margin-top: 4px; padding: 0; border: 0; border-radius: 14px;
+  background: none; color: #fff; font: 800 18px/1 var(--f-body); text-decoration: none;
+  box-shadow: 0 16px 30px -16px rgba(36, 87, 255, 0.85);
+  transition: transform 0.25s var(--ease), box-shadow 0.3s;
 }
-.btn-submit::before { content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent); transform: skewX(-20deg); transition: left 0.8s var(--ease); pointer-events: none; }
-.btn-submit:hover::before { left: 130%; }
-.btn-submit:hover { background: var(--runway-2); transform: translateY(-2px); }
+.btn-ticket__body, .btn-ticket__stub { --c: var(--runway); position: relative; background: var(--c); transition: background-color 0.3s, transform 0.5s var(--ease); }
+.btn-ticket__body {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 14px 0 0 14px;
+  -webkit-mask: radial-gradient(circle at 100% 0, transparent var(--n), #000 calc(var(--n) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--n), #000 calc(var(--n) + 0.5px)) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at 100% 0, transparent var(--n), #000 calc(var(--n) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--n), #000 calc(var(--n) + 0.5px)) bottom / 100% 51% no-repeat;
+}
+.btn-ticket__stub {
+  --c: #1c49ec; flex: none; width: var(--stubw); display: grid; place-items: center; border-radius: 0 14px 14px 0; transform-origin: 0 100%;
+  -webkit-mask: radial-gradient(circle at 0 0, transparent var(--n), #000 calc(var(--n) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--n), #000 calc(var(--n) + 0.5px)) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at 0 0, transparent var(--n), #000 calc(var(--n) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--n), #000 calc(var(--n) + 0.5px)) bottom / 100% 51% no-repeat;
+}
+.btn-ticket__stub::before { content: ""; position: absolute; left: 0; top: calc(var(--n) + 4px); bottom: calc(var(--n) + 4px); width: 2px; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0 4px, transparent 4px 8px); }
+.btn-ticket__body::before { content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent); transform: skewX(-20deg); transition: left 0.8s var(--ease); pointer-events: none; }
+.btn-submit .ico { width: 22px; height: 22px; transition: transform 0.35s var(--ease); }
+
+.btn-submit:hover { transform: translateY(-2px); box-shadow: 0 20px 34px -16px rgba(36, 87, 255, 0.9); }
+.btn-submit:hover .btn-ticket__body { --c: var(--runway-2); }
+.btn-submit:hover .btn-ticket__body::before { left: 130%; }
+.btn-submit:hover .btn-ticket__stub { transform: rotate(6deg) translate(2px, -1px); }
+.btn-submit:hover .btn-ticket__stub::before { animation: perfMarch 0.5s linear infinite; }
+.btn-submit:hover .ico { transform: translate(2px, -2px); }
 .btn-submit:active { transform: translateY(1px) scale(0.99); }
-.btn-submit .ico { transition: transform 0.35s var(--ease), opacity 0.2s; }
-.btn-submit:hover .ico { transform: translate(3px, -3px); }
+@keyframes perfMarch { to { background-position: 0 8px; } }
+
 .btn-submit__runway { position: absolute; left: 22px; right: 22px; bottom: 11px; height: 2px; opacity: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.6) 0 10px, transparent 10px 20px); background-size: 20px 2px; transition: opacity 0.2s; pointer-events: none; }
 .btn-submit__runway svg { position: absolute; left: 0; top: -8px; width: 17px; height: 17px; fill: #fff; color: #fff; opacity: 0; }
-.btn-submit.is-busy { pointer-events: none; }
-.btn-submit.is-busy .ico { opacity: 0; }
+.btn-submit.is-busy { pointer-events: none; box-shadow: -30px 16px 30px -16px rgba(36, 87, 255, 0.75); }
+.btn-submit.is-busy .btn-ticket__stub { animation: stubTear 0.8s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
 .btn-submit.is-busy .btn-submit__runway { opacity: 1; animation: runwayMove 0.45s linear infinite; }
-.btn-submit.is-busy .btn-submit__runway svg { animation: rollOut 1.3s var(--ease-io) infinite; }
+.btn-submit.is-busy .btn-submit__runway svg { animation: rollOut 1.3s var(--ease-io) 0.35s infinite; }
+@keyframes stubTear { 0% { transform: none; } 28% { transform: rotate(14deg) translate(3px, -2px); } 100% { transform: translate(74px, -50px) rotate(52deg); opacity: 0; } }
+@keyframes stubBack { from { transform: translate(20px, -16px) rotate(20deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes runwayMove { to { background-position: -20px 0; } }
 @keyframes rollOut { 0% { left: 0; opacity: 0; transform: none; } 12% { opacity: 1; } 68% { left: calc(100% - 46px); transform: none; opacity: 1; } 100% { left: calc(100% - 12px); transform: translateY(-16px) rotate(-22deg); opacity: 0; } }
-.btn-submit.is-done { background: var(--ok); box-shadow: 0 16px 30px -14px rgba(23, 168, 104, 0.8); }
+.btn-submit.is-done { box-shadow: 0 16px 30px -16px rgba(23, 168, 104, 0.8); }
+.btn-submit.is-done .btn-ticket__body, .btn-submit.is-done .btn-ticket__stub { --c: var(--ok); }
+.btn-submit.is-done .btn-ticket__stub, .btn-submit.is-back .btn-ticket__stub { animation: stubBack 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .btn-submit.is-shake { animation: nudge 0.45s; }
-.btn-submit:disabled { cursor: not-allowed; background: #8ea6f0; box-shadow: none; transform: none; }
+.btn-submit:disabled { cursor: not-allowed; box-shadow: none; transform: none; }
+.btn-submit:disabled .btn-ticket__body, .btn-submit:disabled .btn-ticket__stub { --c: #8ea6f0; }
+.btn-submit:disabled .btn-ticket__stub { transform: none; }
 .btn-submit--link { text-decoration: none; }
 
 .auth-status { font-size: 14px; font-weight: 700; color: var(--ink-2); }
@@ -307,8 +360,14 @@ html.auth-skip-intro .member-pass { animation: passFloat 7s ease-in-out infinite
 .auth-success .auth-eyebrow svg { transform: none; color: var(--ok); }
 .auth-success__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .auth-success__actions .btn-submit { flex: 1 1 220px; width: auto; margin: 0; }
-.btn-ghost { height: 60px; padding: 0 24px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line-2); font: 700 16px/1 var(--f-body); color: var(--ink); transition: box-shadow 0.25s, transform 0.25s var(--ease); }
+.btn-ghost { position: relative; isolation: isolate; overflow: hidden; height: 60px; padding: 0 24px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line-2); font: 700 16px/1 var(--f-body); color: var(--ink); transition: box-shadow 0.25s, transform 0.25s var(--ease); }
+.btn-ghost::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper-2); transform: translateY(101%); transition: transform 0.4s var(--ease); }
 .btn-ghost:hover { box-shadow: inset 0 0 0 1.5px var(--ink); transform: translateY(-2px); }
+.btn-ghost:hover::before { transform: none; }
+
+/* Remember me lights up like the seatbelt sign */
+.auth-between .check input:checked + .check__box { animation: seatbelt 0.7s var(--ease); box-shadow: 0 0 0 4px rgba(36, 87, 255, 0.14); }
+@keyframes seatbelt { 0% { transform: scale(0.7); box-shadow: 0 0 0 0 rgba(255, 197, 61, 0.95); } 40% { transform: scale(1.15); box-shadow: 0 0 0 9px rgba(255, 197, 61, 0.3); } 100% { transform: none; box-shadow: 0 0 0 4px rgba(36, 87, 255, 0.14); } }
 
 /* ---------- footer ---------- */
 .auth-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 40px; padding-top: 22px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line-2); }
@@ -379,6 +438,6 @@ html.auth-skip-intro .member-pass { animation: passFloat 7s ease-in-out infinite
 @media (prefers-reduced-motion: reduce) {
   .member-pass { animation: none; }
   .window-shade { transition: none; }
-  .btn-google::before { animation: none; }
+  .btn-google::before, .g-port__ring, .g-port__fan { animation: none; }
   ::view-transition-old(auth-panel), ::view-transition-new(auth-panel) { animation: none; }
 }

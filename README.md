@@ -53,10 +53,18 @@ card on the left, the form on the right, a slim header and footer.
   gets a green "Cleared" stamp.
 - **Continuous footage:** moving between the two pages keeps the video at the same
   moment and slides only the form (cross-document view transitions, where supported).
-- **Continue with Google:** a colour ring turns around the button on hover and the G
-  hops on press. It then says plainly that Google sign-in isn't connected yet.
-- **Submit button:** a light sweep on hover; while working, a dashed runway rolls under
-  the label and a small plane takes off along it, then the button turns green.
+- **Continue with Google:** the G sits in a small round window ringed by a turbine fan
+  in Google's four colours. The fan spins up on hover and faster on press, and a
+  colour ring runs around the button. The G itself is never moved or changed. It then
+  says plainly that Google sign-in isn't connected yet.
+- **Create account / Sign in:** the button is a ticket with a tear-off stub holding the
+  arrow. On hover the stub starts to tear and its perforation runs. On submit the stub
+  rips off and flies away while a plane rolls down a runway inside the button and
+  takes off. On success the stub comes back as a green check; after an error it snaps
+  back on. "Search flights" after signing in uses the same ticket.
+- **Header button and Sign out:** the letters flip over one by one like a departures
+  board on hover, and the header button fills with navy from the left.
+- **Remember me:** the box lights up like the seatbelt sign when ticked.
 - **Password:** a GATE to CRUISE meter where the plane climbs as the password gets
   stronger, a live checklist, a check against common passwords and your own name or
   email, show/hide with a blink, and a Caps Lock warning.

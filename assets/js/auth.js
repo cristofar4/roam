@@ -450,7 +450,10 @@
     void el.offsetWidth;
     el.classList.add('is-shake');
   }
-  submitBtn.addEventListener('animationend', function () { submitBtn.classList.remove('is-shake'); });
+  submitBtn.addEventListener('animationend', function (e) {
+    if (e.target === submitBtn) submitBtn.classList.toggle('is-shake', false);
+    if (e.animationName === 'stubBack') submitBtn.classList.toggle('is-back', false);
+  });
 
   function setBusy(on) {
     submitBtn.classList.toggle('is-busy', on);
@@ -465,6 +468,8 @@
     $('.ico use', submitBtn).setAttribute('href', '#i-check');
   }
   function resetSubmit() {
+    // a torn stub snaps back onto the ticket
+    if (submitBtn.classList.contains('is-busy') || submitBtn.classList.contains('is-done')) submitBtn.classList.add('is-back');
     submitBtn.classList.remove('is-busy', 'is-done');
     submitBtn.disabled = false;
     submitBtn.removeAttribute('aria-busy');
@@ -594,12 +599,40 @@
     note.style.animation = '';
   });
 
+  /* ---------------- letters that flip like a departures board ---------------- */
+  function flipText(el, text) {
+    el.setAttribute('aria-label', text);
+    var word = document.createElement('span');
+    word.className = 'flip-word';
+    word.setAttribute('aria-hidden', 'true');
+    Array.prototype.forEach.call(text, function (ch, i) {
+      var c = document.createElement('span');
+      c.textContent = ch;
+      c.style.setProperty('--i', i);
+      word.appendChild(c);
+    });
+    el.textContent = '';
+    el.appendChild(word);
+  }
+  function flipNow(e) {
+    if (reduceMotion) return;
+    var el = e.currentTarget;
+    el.classList.toggle('is-flipping', false);
+    void el.offsetWidth;
+    el.classList.toggle('is-flipping', true);
+  }
+  $$('[data-flip]').forEach(function (el) {
+    flipText(el, el.textContent.trim());
+    el.addEventListener('mouseenter', flipNow);
+    el.addEventListener('focus', flipNow);
+  });
+
   /* ---------------- views: the form or the signed-in panel ---------------- */
   var switchLink = $('.auth-switch');
   var switchWas = switchLink ? { text: switchLink.textContent, href: switchLink.getAttribute('href') } : null;
   function headerSignedIn(on) {
     if (!switchLink) return;
-    switchLink.textContent = on ? 'Search flights' : switchWas.text;
+    flipText(switchLink, on ? 'Search flights' : switchWas.text);
     switchLink.setAttribute('href', on ? 'index.html#search' : switchWas.href);
   }
   function swap(fn) {
